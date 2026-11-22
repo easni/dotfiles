@@ -85,8 +85,8 @@ rules = [
 	{ mime = "inode/empty", use = [ "edit", "reveal" ] },
 	# Virtual file system
 	{ mime = "vfs/{absent,stale}", use = "download" },
-	# PDF with zathura
-    	{ mime = "application/pdf", use = "zathura" },
+	# Prefer Zathura on macOS
+	{ mime = "application/pdf", use = [ "zathura", "open", "reveal" ] },
 	# Fallback
 	{ url = "*", use = [ "open", "reveal" ] },
 ]
