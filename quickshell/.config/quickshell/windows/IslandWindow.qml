@@ -126,7 +126,7 @@ PanelWindow {
                 duration: Theme.animationNormal
             }
         }
-        edgeHovered: revealEdge.visible && edgeHover.hovered
+        edgeHovered: revealEdge.acceptsHover && edgeHover.hovered
         islandContext: session
         availableWidth: Math.max(1, root.width - 20)
         availableHeight: root.screen ? Math.max(1, root.screen.height - 20) : 480
@@ -148,11 +148,19 @@ PanelWindow {
     PanelWindow {
         id: revealEdge
         screen: root.screen
+        // Mapping or resizing this surface during dismissal can stall the
+        // first collapse frames. Only change its input region between modes.
         visible: root.visible && root.fullscreen
+        readonly property bool acceptsHover: visible
             && (root.compact || session.state.mode === session.state.expandedMode)
+        readonly property int hoverHeight: root.compact ? 2 : implicitHeight
+        mask: Region {
+            width: revealEdge.acceptsHover ? revealEdge.implicitWidth : 0
+            height: revealEdge.hoverHeight
+        }
         anchors.top: true
         implicitWidth: 160
-        implicitHeight: root.compact ? 2 : capsule.anchors.topMargin
+        implicitHeight: capsule.anchors.topMargin
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -160,8 +168,9 @@ PanelWindow {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Item {
-            anchors.fill: parent
-            HoverHandler { id: edgeHover }
+            width: parent.width
+            height: revealEdge.hoverHeight
+            HoverHandler { id: edgeHover; enabled: revealEdge.acceptsHover }
         }
     }
 }
