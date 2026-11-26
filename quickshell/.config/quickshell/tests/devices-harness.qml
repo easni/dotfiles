@@ -63,10 +63,30 @@ ShellRoot {
             canvas.grabToImage(result => saved = result.saveToFile(Quickshell.env("LUCI_TEST_OUTPUT")+"/"+name+".png"))
             until(() => saved, "Screenshot")
         }
+        function bluetoothMessages() {
+            return NotificationService.history.filter(entry => entry.app === "Luci" && entry.summary.startsWith("Bluetooth "))
+        }
+        function expectBluetoothMessage(count, summary, name) {
+            until(() => bluetoothMessages().length >= count, summary)
+            const messages = bluetoothMessages()
+            check(messages.length === count && messages[0].summary === summary && messages[0].body === name,
+                  "Unexpected Bluetooth notifications")
+        }
         function run() {
             speaker.adapter = adapter
             BluetoothService.adapters = [adapter]
             BluetoothService.sourceDevices = [unsaved, speaker]
+            BluetoothService.powerDevices = [
+                {ready: true, isPresent: true, percentage: 0.12, nativePath: "hid-00:11:22:33:44:55-battery-2"},
+                {ready: true, isPresent: true, percentage: 0.99, nativePath: "hid-aa:bb:cc:dd:ee:ff-battery-144"}
+            ]
+            check(BluetoothService.batteryPercent(speaker) === 99, "Match the HID battery by address")
+            speaker.batteryAvailable = true
+            check(BluetoothService.batteryPercent(speaker) === 0, "Prefer a reported BlueZ battery, including zero")
+            speaker.batteryAvailable = false
+            BluetoothService.initialize()
+            until(() => BluetoothService.previousConnectionNames !== null, "Bluetooth startup")
+            check(bluetoothMessages().length === 0, "Already-connected speaker announced on startup")
             DeviceInfoService.active = false
             IslandController.openControlCenter()
             IslandState.islandPinned = true
@@ -83,18 +103,24 @@ ShellRoot {
             BluetoothService.toggleDevice(speaker)
             check(BluetoothService.busy(speaker), "Disconnect pending")
             speaker.connected = false
-            speaker.state = BluetoothDeviceState.Disconnected
+            check(BluetoothService.batteryPercent(speaker) === -1, "Hide a disconnected HID battery")
             BluetoothService.reconcile()
             check(!BluetoothService.busy(speaker), "Disconnect completion")
+            expectBluetoothMessage(1, "Bluetooth disconnected", speaker.name)
+            const feedback = findChild(island, "bluetoothConnectionFeedback")
+            check(feedback && feedback.visible && feedback.text.includes(speaker.name), "Disconnect visible in Bluetooth menu")
+            speaker.state = BluetoothDeviceState.Disconnected
             BluetoothService.toggleDevice(speaker)
             BluetoothService.operations[speaker.dbusPath].deadline = 0
             BluetoothService.reconcile()
             check(BluetoothService.deviceError(speaker) !== "", "Timeout error")
             BluetoothService.toggleDevice(speaker)
             speaker.connected = true
-            speaker.state = BluetoothDeviceState.Connected
             BluetoothService.reconcile()
             check(!BluetoothService.deviceError(speaker), "Retry clears error")
+            expectBluetoothMessage(2, "Bluetooth connected", speaker.name)
+            check(feedback.visible && feedback.text === "Bluetooth connected · " + speaker.name, "Reconnect visible in Bluetooth menu")
+            speaker.state = BluetoothDeviceState.Connected
             BluetoothService.toggle()
             BluetoothService.reconcile()
             check(!BluetoothService.enabled, "Power off")
@@ -146,7 +172,9 @@ ShellRoot {
             wait(400)
             grab("devices-light")
             BluetoothService.adapters = []
+            speaker.name = "Renamed speaker"
             BluetoothService.sourceDevices = []
+            expectBluetoothMessage(3, "Bluetooth disconnected", "Renamed speaker")
             wait(50)
             check(!BluetoothService.available, "Adapter removal")
             console.log("PASS device models, actions, batteries, audio routing, navigation, hover and layouts")

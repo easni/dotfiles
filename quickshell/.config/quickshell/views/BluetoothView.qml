@@ -23,6 +23,19 @@ FocusScope {
     }
     Keys.forwardTo: [escapeKey]
 
+    Timer { id: feedbackTimer; interval: 5000 }
+    Connections {
+        target: NotificationService
+        function onArrived(entry) {
+            if (FocusService.enabled || !root.islandContext.notifications.receiving
+                    || root.islandContext.state.mode !== root.islandContext.state.bluetoothMode) return
+            if (entry.app === "Luci" && (entry.summary === "Bluetooth connected" || entry.summary === "Bluetooth disconnected")) {
+                feedback.text = entry.summary + " · " + entry.body
+                feedbackTimer.restart()
+            }
+        }
+    }
+
     function symbol(kind) {
         return /keyboard/i.test(kind) ? "󰌌" : /mouse/i.test(kind) ? "󰍽"
             : /audio|headset|headphone|speaker/i.test(kind) ? "󰓃" : "󰂯"
@@ -81,6 +94,14 @@ FocusScope {
             Accessible.name: "Bluetooth adapter"
         }
         Text {
+            id: feedback
+            objectName: "bluetoothConnectionFeedback"
+            visible: feedbackTimer.running && !FocusService.enabled
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            color: Theme.textSecondary; font.pixelSize: 13; wrapMode: Text.Wrap
+        }
+        Text {
             visible: text !== ""
             Layout.fillWidth: true
             text: BluetoothService.powerError
@@ -121,9 +142,9 @@ FocusScope {
                             ? (modelData.connected ? "Disconnecting…" : "Connecting…")
                             : modelData.blocked ? "Blocked in Bluetooth settings"
                             : modelData.connected ? "Connected" : "Disconnected"
-                        batteryText: modelData.connected && modelData.batteryAvailable
-                            ? "Battery · " + Math.round(modelData.battery * 100) + "%" : "Battery unavailable"
-                        lowBattery: modelData.connected && modelData.batteryAvailable && modelData.battery <= 0.2
+                        readonly property int batteryPercent: BluetoothService.batteryPercent(modelData)
+                        batteryText: batteryPercent >= 0 ? "Battery · " + batteryPercent + "%" : "Battery unavailable"
+                        lowBattery: batteryPercent >= 0 && batteryPercent <= 20
                         error: BluetoothService.deviceError(modelData)
                         actions: [
                             NotificationButton {

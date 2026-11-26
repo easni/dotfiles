@@ -2,12 +2,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
     // Injectable source models also let the UI tests run without touching hardware.
     property var adapters: Bluetooth.adapters.values
     property var sourceDevices: Bluetooth.devices.values
+    property var powerDevices: UPower.devices.values
     property int adapterIndex: 0
     readonly property var adapter: adapters[Math.min(adapterIndex, adapters.length - 1)] || null
     readonly property bool available: adapter !== null
@@ -25,6 +27,50 @@ Singleton {
     property var errors: ({})
     property var powerOperation: null
     property string powerError: ""
+
+    readonly property var connectionNames: {
+        const names = {}
+        for (const device of connectedDevices)
+            names[device.dbusPath] = device.name || device.address
+        return names
+    }
+    property var previousConnectionNames: null
+
+    function initialize() { startupBaseline.start() }
+
+    // BlueZ populates its device model asynchronously, including already-connected devices.
+    Timer {
+        id: startupBaseline
+        interval: 1000
+        onTriggered: root.previousConnectionNames = root.connectionNames
+    }
+
+    onConnectionNamesChanged: {
+        const previous = previousConnectionNames
+        if (previous === null) return
+        previousConnectionNames = connectionNames
+        for (const path of Object.keys(previous)) {
+            if (!(path in connectionNames))
+                NotificationService.send("Luci", "Bluetooth disconnected", previous[path])
+        }
+        for (const path of Object.keys(connectionNames)) {
+            if (!(path in previous))
+                NotificationService.send("Luci", "Bluetooth connected", connectionNames[path])
+        }
+    }
+
+    function batteryPercent(device) {
+        if (!device.connected) return -1
+        if (device.batteryAvailable) return Math.round(device.battery * 100)
+        if (!device.address) return -1
+        // The HID driver embeds the Bluetooth address in the UPower native path.
+        const prefix = "hid-" + device.address.toLowerCase() + "-battery"
+        const supply = powerDevices.find(p => {
+            const path = p.nativePath.toLowerCase().split("/").pop()
+            return p.ready && p.isPresent && (path === prefix || path.startsWith(prefix + "-"))
+        })
+        return supply ? Math.round(supply.percentage * 100) : -1
+    }
 
     function busy(device) { return !!operations[device.dbusPath] }
     function deviceError(device) { return errors[device.dbusPath] || "" }
