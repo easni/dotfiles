@@ -7,6 +7,7 @@ import "../styles"
 FocusScope {
     id: root
     required property string title
+    property string backLabel: "Back to Control Center"
     default property alias pageContents: sections.data
     property var islandContext: IslandRegistry.contextFor(parent)
     required property real availableWidth
@@ -29,7 +30,7 @@ FocusScope {
         RowLayout {
             NotificationButton {
                 text: "‹"
-                Accessible.name: "Back to Control Center"
+                Accessible.name: root.backLabel
                 onClicked: root.islandContext.navigation.closeDevicePage()
             }
             Text {

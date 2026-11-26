@@ -44,6 +44,8 @@ Item {
                 return overlayView
 
             switch (islandContext.state.mode) {
+            case islandContext.state.airDropMode:
+                return airDropView
             case islandContext.state.brightnessMode:
                 return brightnessView
             case islandContext.state.audioMode:
@@ -80,6 +82,11 @@ Item {
                 return defaultView
             }
         }
+    }
+
+    Component {
+        id: airDropView
+        AirDropView { availableWidth: root.availableWidth; availableHeight: root.availableHeight }
     }
 
     Component {

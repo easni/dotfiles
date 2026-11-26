@@ -88,6 +88,20 @@ ShellRoot {
             until(() => BluetoothService.previousConnectionNames !== null, "Bluetooth startup")
             check(bluetoothMessages().length === 0, "Already-connected speaker announced on startup")
             DeviceInfoService.active = false
+            IslandController.restoreExpanded()
+            wait(350)
+            const airDrop = findChild(island, "airDropButton")
+            check(airDrop && airDrop.visible, "AirDrop icon on expanded island")
+            mouseClick(airDrop)
+            until(() => IslandState.mode === IslandState.airDropMode && AirDropService.status === "Not receiving", "Open AirDrop")
+            for (const [label, status] of [["On for 10 min", "Receiving for 10 minutes"], ["On once", "Receiving once"], ["Off", "Not receiving"]]) {
+                const control = findChild(island, label)
+                check(!!control, "Missing AirDrop button " + label)
+                mouseClick(control)
+                until(() => AirDropService.status === status, label)
+            }
+            keyClick(Qt.Key_Escape)
+            check(IslandState.mode === IslandState.expandedMode && IslandState.islandPinned, "Escape restores expanded island")
             IslandController.openControlCenter()
             IslandState.islandPinned = true
             IslandController.openBluetooth()

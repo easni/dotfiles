@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Deliver Omdrop's notification hook to the desktop notification server."""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-t", type=int, dest="timeout")
+    parser.add_argument("title")
+    parser.add_argument("body")
+    parser.add_argument("--image")
+    parser.add_argument("--exec", dest="action", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+
+    command = ["notify-send", "--app-name=Omdrop"]
+    if args.timeout is not None:
+        command += ["--expire-time", str(args.timeout)]
+    if args.image:
+        command += ["--icon", args.image]
+
+    # Omdrop supplies the saved path in its click action, including for received links.
+    action = args.action or []
+    if len(action) == 4 and Path(action[0]).name == "omdrop" and action[1:3] == ["act", "open"]:
+        saved = Path(action[3])
+        result = subprocess.run(
+            [*command, "--action=reveal=Show in Dolphin", "--", "AirDrop received", saved.name],
+            stdout=subprocess.PIPE, text=True,
+        )
+        if result.returncode == 0 and result.stdout.strip() == "reveal":
+            return subprocess.run(["dolphin", "--select", str(saved.absolute())]).returncode
+        return result.returncode
+
+    # Omdrop also sends informational notices without a file action.
+    return subprocess.run([*command, "--", args.title, args.body]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

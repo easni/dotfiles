@@ -20,7 +20,8 @@ QtObject {
     readonly property int bluetoothMode: 10
     readonly property int audioMode: 11
     readonly property int brightnessMode: 12
-    readonly property bool devicePage: mode === bluetoothMode || mode === audioMode || mode === brightnessMode
+    readonly property int airDropMode: 13
+    readonly property bool devicePage: mode === bluetoothMode || mode === audioMode || mode === brightnessMode || mode === airDropMode
 
     // =========================================================
     // STATE

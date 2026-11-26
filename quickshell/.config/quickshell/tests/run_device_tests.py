@@ -28,6 +28,13 @@ root=Path(os.environ['LUCI_TEST_WORK'])
 name=Path(sys.argv[0]).name
 args=sys.argv[1:]
 if name=='solaar': print((root/'config/tests/fixtures/solaar-show.txt').read_text())
+elif name=='omdrop':
+    state=root/'receive-window'
+    if args==['status']: print(state.read_text() if state.exists() else 'Not receiving')
+    elif args==['on','10m']: state.write_text('Receiving for 10 minutes')
+    elif args==['on','once']: state.write_text('Receiving once')
+    elif args==['off']: state.write_text('Not receiving')
+    else: sys.exit(2)
 elif name=='pactl':
     sink='bluez_output.AA_BB_CC_DD_EE_FF.1'
     if args[-1]=='sinks': print(json.dumps([dict(name=sink,index=10,properties={})]))
@@ -38,7 +45,7 @@ elif name=='wpctl': print('Volume: 0.2')
 elif name=='brightnessctl': print('Brightness (50%)')
 ''')
     fixture.chmod(0o755)
-    for name in ['solaar','pactl','wpctl','brightnessctl','nmcli','bluetoothctl','cava']:
+    for name in ['solaar','pactl','wpctl','brightnessctl','nmcli','bluetoothctl','cava','omdrop']:
         (bindir/name).symlink_to(fixture)
     env=dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home/'.config'), XDG_RUNTIME_DIR=str(runtime),
              DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent-luci-test', QT_QPA_PLATFORM='offscreen',
