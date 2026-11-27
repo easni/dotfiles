@@ -38,7 +38,7 @@ Item {
             anchors.verticalCenter: pill.verticalCenter
             width: pill.implicitHeight
             height: width
-            padding: 5
+            padding: 7
             hoverEnabled: true
             ToolTip.visible: hovered
             ToolTip.delay: 600

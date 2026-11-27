@@ -2,6 +2,7 @@ import QtQuick
 
 import "../styles"
 import "../core"
+import "../components"
 
 Rectangle {
     property var islandContext: IslandRegistry.contextFor(parent)
@@ -10,7 +11,11 @@ Rectangle {
 
     property real availableWidth: 420
     property real availableHeight: 480
-    property alias contentVisible: viewHost.visible
+    property bool contentVisible: true
+    property bool edgeDrag: false
+    readonly property bool showingDropZone: fileDrop.containsDrag || edgeDrag || handoff.running
+    onEdgeDragChanged: if (!edgeDrag && !fileDrop.containsDrag && !islandContext.state.modal) handoff.restart()
+    Timer { id: handoff; interval: 180 }
     property bool edgeHovered: false
     readonly property bool pointerOverIsland: islandHover.hovered || edgeHovered
     onPointerOverIslandChanged: islandInteraction.handleHoverChanged(pointerOverIsland)
@@ -23,8 +28,8 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
 
-    implicitWidth: viewHost.implicitWidth
-    readonly property real targetHeight: viewHost.implicitHeight
+    implicitWidth: showingDropZone ? Math.min(520, availableWidth) : viewHost.implicitWidth
+    readonly property real targetHeight: showingDropZone ? 102 : viewHost.implicitHeight
     implicitHeight: targetHeight
 
     Behavior on implicitWidth {
@@ -57,9 +62,22 @@ Rectangle {
 
     ViewHost {
         id: viewHost
+        visible: root.contentVisible && !root.showingDropZone
         availableWidth: root.availableWidth
         availableHeight: root.availableHeight
 
         anchors.centerIn: parent
+    }
+
+    FileDropZone {
+        id: fileDrop
+        anchors.fill: parent
+        enabled: !root.islandContext.state.modal
+        showTarget: root.showingDropZone
+        onFilesDropped: paths => {
+            handoff.stop()
+            root.islandContext.state.airDropFiles = paths
+            root.islandContext.state.mode = root.islandContext.state.airDropSendMode
+        }
     }
 }

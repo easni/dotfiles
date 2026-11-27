@@ -29,7 +29,7 @@ PanelWindow {
     readonly property bool compact: session.state.mode === session.state.defaultMode
     // Toasts and notification previews both use the default navigation mode.
     // Only the preview needs pointer input over a fullscreen client.
-    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible
+    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible && !capsule.showingDropZone
     readonly property bool hideCompactIsland: fullscreenPassthrough && !StatusManager.visible
     WlrLayershell.layer: fullscreen || !compact ? WlrLayer.Overlay : WlrLayer.Top
 
@@ -127,6 +127,7 @@ PanelWindow {
             }
         }
         edgeHovered: revealEdge.acceptsHover && edgeHover.hovered
+        edgeDrag: edgeDrop.containsDrag
         islandContext: session
         availableWidth: Math.max(1, root.width - 20)
         availableHeight: root.screen ? Math.max(1, root.screen.height - 20) : 480
@@ -171,6 +172,12 @@ PanelWindow {
             width: parent.width
             height: revealEdge.hoverHeight
             HoverHandler { id: edgeHover; enabled: revealEdge.acceptsHover }
+            DropArea {
+                id: edgeDrop
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                onDropped: drop => { drop.accepted = false }
+            }
         }
     }
 }

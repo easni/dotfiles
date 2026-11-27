@@ -102,6 +102,46 @@ ShellRoot {
             }
             keyClick(Qt.Key_Escape)
             check(IslandState.mode === IslandState.expandedMode && IslandState.islandPinned, "Escape restores expanded island")
+            island.edgeDrag = true
+            until(() => Math.abs(island.width - 520) < 0.1, "Drop zone matches Control Center width")
+            island.availableWidth = 300
+            until(() => Math.abs(island.width - 300) < 0.1, "Drop zone fits narrow screens")
+            island.edgeDrag = false
+            function openSendPicker() {
+                findChild(island, "islandFileDrop").filesDropped(["/tmp/First file.txt", "/tmp/100% #2.pdf"])
+                const recipients = findChild(island, "airDropRecipients")
+                until(() => recipients && recipients.itemAtIndex(0), "Nearby AirDrop recipient")
+                return recipients
+            }
+            findChild(island, "islandFileDrop").filesDropped(["/tmp/Cancel.txt"])
+            until(() => AirDropService.busy, "Omdrop starting")
+            IslandController.reset()
+            until(() => !AirDropService.busy && !AirDropService.stopAfterPicker
+                  && AirDropService.status === "Not receiving", "Cancel during startup stops receiver")
+            openSendPicker()
+            until(() => AirDropService.status === "Receiving until closed", "Receiver on before cancel")
+            keyClick(Qt.Key_Escape)
+            until(() => AirDropService.status === "Not receiving", "Cancel without selecting a recipient stops receiver")
+            const recipients = openSendPicker()
+            until(() => Math.abs(island.width - 300) < 0.1, "Recipient picker fits narrow screens")
+            island.availableWidth = 520
+            until(() => Math.abs(island.width - 520) < 0.1, "Recipient picker matches Control Center width")
+            mouseClick(recipients.itemAtIndex(0))
+            until(() => NotificationService.history.some(e => e.summary === "Transfer complete" && e.body === "Sent to Test Mac"),
+                  "Click sends both paths to chosen address")
+            check(AirDropService.status === "Receiving until closed", "Receiver stays on while picker is open")
+            keyClick(Qt.Key_Escape)
+            check(IslandState.mode === IslandState.defaultMode && !IslandState.airDropFiles.length, "Dismiss AirDrop send")
+            until(() => AirDropService.status === "Not receiving", "Receiver turns off after dismissing completed send")
+            const nextRecipients = openSendPicker()
+            wait(350)
+            mouseClick(nextRecipients.itemAtIndex(0))
+            until(() => AirDropService.sending, "Second send started")
+            keyClick(Qt.Key_Escape)
+            check(AirDropService.sending && IslandState.mode === IslandState.defaultMode, "Dismiss while sending")
+            until(() => NotificationService.history.filter(e => e.summary === "Transfer complete").length === 2,
+                  "Background send completes")
+            until(() => AirDropService.status === "Not receiving", "Receiver turns off after background send")
             IslandController.openControlCenter()
             IslandState.islandPinned = true
             IslandController.openBluetooth()

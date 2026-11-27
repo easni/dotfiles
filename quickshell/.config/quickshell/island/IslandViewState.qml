@@ -21,6 +21,9 @@ QtObject {
     readonly property int audioMode: 11
     readonly property int brightnessMode: 12
     readonly property int airDropMode: 13
+    readonly property int airDropSendMode: 14
+    property var airDropFiles: []
+    onModeChanged: if (mode !== airDropSendMode && airDropFiles.length) airDropFiles = []
     readonly property bool devicePage: mode === bluetoothMode || mode === audioMode || mode === brightnessMode || mode === airDropMode
 
     // =========================================================
@@ -41,6 +44,7 @@ QtObject {
 
     readonly property bool modal:
         launcher ||
+        mode === airDropSendMode ||
         mode === calendarMode ||
         mode === powerMenuMode ||
         mode === themeSelectorMode ||
