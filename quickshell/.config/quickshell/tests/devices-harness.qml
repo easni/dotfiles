@@ -94,6 +94,8 @@ ShellRoot {
             check(airDrop && airDrop.visible, "AirDrop icon on expanded island")
             mouseClick(airDrop)
             until(() => IslandState.mode === IslandState.airDropMode && AirDropService.status === "Not receiving", "Open AirDrop")
+            NotificationService.send("Device test", "Unread", "")
+            until(() => NotificationService.unreadCount > 0, "Show unread count during AirDrop tests")
             for (const [label, status] of [["On for 10 min", "Receiving for 10 minutes"], ["On once", "Receiving once"], ["Off", "Not receiving"]]) {
                 const control = findChild(island, label)
                 check(!!control, "Missing AirDrop button " + label)
@@ -106,6 +108,8 @@ ShellRoot {
             until(() => Math.abs(island.width - 520) < 0.1, "Drop zone matches Control Center width")
             island.availableWidth = 300
             until(() => Math.abs(island.width - 300) < 0.1, "Drop zone fits narrow screens")
+            const drop = findChild(island, "islandFileDrop")
+            check(findChild(drop, "notificationBadge").visible, "Drop target shows unread badge")
             island.edgeDrag = false
             function openSendPicker() {
                 findChild(island, "islandFileDrop").filesDropped(["/tmp/First file.txt", "/tmp/100% #2.pdf"])
@@ -126,6 +130,9 @@ ShellRoot {
             until(() => Math.abs(island.width - 300) < 0.1, "Recipient picker fits narrow screens")
             island.availableWidth = 520
             until(() => Math.abs(island.width - 520) < 0.1, "Recipient picker matches Control Center width")
+            const pickerBadge = findChild(recipients.parent.parent.parent, "notificationBadge")
+            check(pickerBadge && pickerBadge.visible && pickerBadge.mapToItem(island, 0, 0).x > island.width / 2,
+                  "Recipient picker shows badge beside centered AirDrop icon")
             mouseClick(recipients.itemAtIndex(0))
             until(() => NotificationService.history.some(e => e.summary === "Transfer complete" && e.body === "Sent to Test Mac"),
                   "Click sends both paths to chosen address")

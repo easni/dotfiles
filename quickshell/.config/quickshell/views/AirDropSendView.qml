@@ -40,14 +40,21 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 36
             Rectangle {
+                id: airDropIcon
                 anchors.centerIn: parent
                 width: 36; height: 36; radius: 18
                 color: Theme.surface
                 SvgIcon { anchors.centerIn: parent; size: 23; source: "../assets/icons/airdrop.svg"; color: Theme.accent }
             }
-            NotificationButton {
+            NotificationBadge {
+                anchors.left: airDropIcon.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            NavigationButton {
                 anchors.right: parent.right
-                text: "×"; Accessible.name: "Close AirDrop"
+                anchors.verticalCenter: parent.verticalCenter
+                Accessible.name: "Close AirDrop"
                 onClicked: root.islandContext.navigation.reset()
             }
         }

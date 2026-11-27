@@ -71,10 +71,11 @@ try:
     ipc('reset'); ipc('quiet','true'); send('One more','Click the empty header to pin.'); ipc('quiet','false')
     time.sleep(.4); ipc('clickBadge'); time.sleep(.5)
     s=ipc('state'); assert s['mode']==3 and not s['pinned'],s
-    ipc('move',360,50); ipc('click',360,50); time.sleep(.2)
+    assert s['unread'] > 0 and s['badge'] is None,s
+    ipc('move',430,50); ipc('click',430,50); time.sleep(.2)
     ipc('move',5,600); time.sleep(.5)
     s=ipc('state'); assert s['mode']==3 and s['pinned'],s
-    ipc('move',360,50); ipc('click',360,50); ipc('move',5,600); time.sleep(.5)
+    ipc('move',430,50); ipc('click',430,50); ipc('move',5,600); time.sleep(.5)
     s=ipc('state'); assert s['mode']==0 and not s['pinned'],s
     print('PASS empty-area clicks toggle control-center pinning',flush=True)
     ipc('theme','false')
@@ -102,5 +103,14 @@ try:
     shortcut('openWallpaperSelector')
     s=ipc('state'); assert s['mode']==0,s
     print('PASS power, theme and wallpaper IPC shortcuts toggle and switch panels',flush=True)
+    send('Panel header', 'Check unread badge placement.')
+    for mode in (2, 4, 5, 6, 7, 8, 10, 11, 12, 13):
+        ipc('mode',mode)
+        time.sleep(.35)
+        s=ipc('state'); badge=s['badge']
+        assert badge and 20 <= badge['y'] <= 50,(mode,s)
+        center=badge['x'] + badge['width']/2
+        assert 359 <= center <= 395,(mode,s)
+    print('PASS unread badge placement across narrow panel headers and compact menus',flush=True)
 finally:
     p.terminate(); p.wait(timeout=5); log.close()

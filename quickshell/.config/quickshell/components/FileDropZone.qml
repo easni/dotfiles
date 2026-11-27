@@ -50,10 +50,16 @@ DropArea {
         color: highlighted ? Qt.tint(Theme.surface, Qt.alpha(Theme.accent, 0.14)) : Theme.surface
         border.color: highlighted ? Theme.accent : Theme.border
         Column {
+            id: destination
             anchors.centerIn: parent
             spacing: 4
             SvgIcon { source: "../assets/icons/airdrop.svg"; size: 26; anchors.horizontalCenter: parent.horizontalCenter }
             Text { text: "AirDrop"; color: Theme.textPrimary; font.pixelSize: 13; font.weight: Font.DemiBold }
+        }
+        NotificationBadge {
+            anchors.left: destination.right
+            anchors.leftMargin: 6
+            anchors.top: destination.top
         }
     }
 }

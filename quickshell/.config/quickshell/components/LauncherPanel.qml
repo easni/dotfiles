@@ -45,26 +45,12 @@ FocusScope {
         anchors.fill: parent
         anchors.margins: 20
         spacing: 10
-        RowLayout {
+        PanelHeader {
             Layout.fillWidth: true
-            Text {
-                text: root.title
-                color: Theme.textPrimary
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-                Layout.fillWidth: true
-            }
-            Text {
-                text: root.loading ? "Loading…" : root.results.length + (root.clipboard ? " entries" : " apps")
-                color: Theme.textMuted
-                font.pixelSize: 11
-            }
-            NotificationButton {
-                text: "×"
-                subtle: true
-                Accessible.name: "Close " + root.title
-                onClicked: islandContext.launcher.close()
-            }
+            title: root.title
+            detail: root.loading ? "Loading…" : root.results.length + (root.clipboard ? " entries" : " apps")
+            closeLabel: "Close " + root.title
+            onCloseRequested: root.islandContext.launcher.close()
         }
         TextField {
             id: search

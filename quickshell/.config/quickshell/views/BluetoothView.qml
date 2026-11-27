@@ -44,31 +44,13 @@ FocusScope {
         anchors.fill: parent
         anchors.margins: 20
         spacing: 12
-        RowLayout {
+        PanelHeader {
             Layout.fillWidth: true
-            NotificationButton {
-                text: "‹"
-                Accessible.name: "Back to control center"
-                onClicked: islandContext.navigation.closeBluetooth()
-            }
-            Text {
-                Layout.fillWidth: true
-                text: root.width < 380 ? "Devices" : "Bluetooth & Devices"
-                font.pixelSize: 18; font.weight: Font.DemiBold
-                color: Theme.textPrimary
-                elide: Text.ElideRight
-            }
-            NotificationButton {
-                visible: NotificationService.unreadCount > 0
-                text: String(NotificationService.unreadCount)
-                Accessible.name: "Unread notifications"
-                onClicked: islandContext.navigation.openNotifications()
-            }
-            NotificationButton {
-                text: "×"
-                Accessible.name: "Close devices"
-                onClicked: islandContext.navigation.reset()
-            }
+            title: root.width < 380 ? "Devices" : "Bluetooth & Devices"
+            backLabel: "Back to Control Center"
+            closeLabel: "Close devices"
+            onBackRequested: root.islandContext.navigation.closeBluetooth()
+            onCloseRequested: root.islandContext.navigation.reset()
         }
         RowLayout {
             Layout.fillWidth: true

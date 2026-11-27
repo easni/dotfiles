@@ -32,33 +32,11 @@ FocusScope {
         anchors.margins: 20
         spacing: 10
 
-        Item {
-
+        PanelHeader {
             width: parent.width
             height: 30
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-
-                text: "Wallpapers"
-
-                font.pixelSize: 20
-
-                color: Theme.textPrimary
-            }
-
-            Text {
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-
-                text: ThemeService.currentTheme
-
-                font.pixelSize: 13
-
-                color: Theme.textSecondary
-            }
+            title: "Wallpapers"
+            detail: ThemeService.currentTheme
         }
 
         GridView {

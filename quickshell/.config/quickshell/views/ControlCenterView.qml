@@ -21,25 +21,15 @@ Item {
     implicitWidth: Math.min(520, availableWidth)
     implicitHeight: Math.min(530, availableHeight)
 
-    RowLayout {
+    PanelHeader {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 22
-        height: 28
-        Text {
-            text: "Control Center"
-            color: Theme.textPrimary
-            font.pixelSize: 20
-            font.bold: true
-            Layout.fillWidth: true
-        }
-        NotificationButton {
-            text: "×"
-            subtle: true
-            Accessible.name: "Close control center"
-            onClicked: islandContext.navigation.reset()
-        }
+        title: "Control Center"
+        closeLabel: "Close control center"
+        showNotificationBadge: false
+        onCloseRequested: root.islandContext.navigation.reset()
     }
 
     Flickable {
