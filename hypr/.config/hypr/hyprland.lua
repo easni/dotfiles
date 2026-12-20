@@ -219,8 +219,24 @@ hl.config({
         force_default_wallpaper = 0,    -- Set to 0 or 1 to disable the anime mascot wallpapers
         disable_hyprland_logo   = true, -- If true disables the random hyprland logo / anime girl background. :(
         focus_on_activate       = true,
+        session_lock_xray       = false,
+        session_lock_blur       = true,
     },
 })
+
+-- Called by Luci only at the start of each Hyprlock fade. Always expire
+-- the override here, even if the locker or its launcher exits early.
+local lockFadeTimer
+function showDesktopForLockFade()
+    if lockFadeTimer then
+        lockFadeTimer:set_enabled(false)
+    end
+    lockFadeTimer = hl.timer(function()
+        hl.config({ misc = { session_lock_xray = false } })
+        lockFadeTimer = nil
+    end, { timeout = 750, type = "oneshot" })
+    hl.config({ misc = { session_lock_xray = true } })
+end
 
 
 ---------------

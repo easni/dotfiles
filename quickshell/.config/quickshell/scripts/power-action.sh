@@ -99,6 +99,21 @@ hyprlock_args() {
     fi
 }
 
+run_hyprlock() {
+    # Hyprlock 0.9.8 reports these just before its fades. Only adjust rendering.
+    # If the messages change, Hyprland keeps the desktop hidden behind the lock.
+    local line
+    stdbuf -oL -eL hyprlock "$@" 2>&1 | while IFS= read -r line; do
+        case "$line" in
+            *"]: Locking session"|*"]: auth: authenticated for hyprlock")
+                hyprctl eval 'showDesktopForLockFade()' >/dev/null
+                ;;
+        esac
+        printf '%s\n' "$line"
+    done
+    return "${PIPESTATUS[0]}"
+}
+
 lock() {
     local background="${1:-false}"
 
@@ -110,9 +125,9 @@ lock() {
         mapfile -t args < <(hyprlock_args)
 
         if [[ "$background" == "true" ]]; then
-            hyprlock "${args[@]}" &
+            run_hyprlock "${args[@]}" &
         else
-            hyprlock "${args[@]}"
+            run_hyprlock "${args[@]}"
         fi
 
         return 0
