@@ -335,6 +335,10 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + D", hl.dsp.window.pseudo())
 
 -- For Luci:
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs ipc call luci toggleControlCenter"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call luci markNotificationsRead"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call luci clearNotifications"))
+
 hl.bind(mainMod .. " + P",
     hl.dsp.exec_cmd("qs ipc call luci openPowerMenu"))
 

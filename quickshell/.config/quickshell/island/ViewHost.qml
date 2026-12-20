@@ -5,23 +5,28 @@ import "../core"
 import "../components"
 import "../services"
 
-Item {
+FocusScope {
     property var islandContext: IslandRegistry.contextFor(parent)
 
     id: root
+    focus: islandContext.state.mode !== islandContext.state.defaultMode
+    Keys.forwardTo: [escapeKey]
+    EscapeKeyHandler {
+        id: escapeKey
+        onTriggered: root.islandContext.navigation.reset()
+    }
 
     property real availableWidth: 420
     property real availableHeight: 480
 
     implicitWidth: viewLoader.item ? viewLoader.item.implicitWidth : 0
-    // Power and media have no title row. Reserve space above their controls.
+    // The media view has no title row. Reserve space above its controls.
     readonly property real badgeRowHeight: topBadge.visible ? topBadge.height + 8 : 0
     implicitHeight: viewLoader.height + badgeRowHeight
 
     NotificationBadge {
         id: topBadge
-        visible: NotificationService.unreadCount > 0 && (islandContext.state.mode === islandContext.state.powerMenuMode
-            || islandContext.state.mode === islandContext.state.mediaControlsMode)
+        visible: NotificationService.unreadCount > 0 && islandContext.state.mode === islandContext.state.mediaControlsMode
         anchors.top: parent.top
         anchors.topMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
@@ -29,6 +34,7 @@ Item {
 
     Loader {
         id: viewLoader
+        focus: true
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

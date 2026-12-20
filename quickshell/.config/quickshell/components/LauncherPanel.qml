@@ -49,8 +49,6 @@ FocusScope {
             Layout.fillWidth: true
             title: root.title
             detail: root.loading ? "Loading…" : root.results.length + (root.clipboard ? " entries" : " apps")
-            closeLabel: "Close " + root.title
-            onCloseRequested: root.islandContext.launcher.close()
         }
         TextField {
             id: search

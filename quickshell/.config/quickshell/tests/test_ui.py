@@ -7,7 +7,7 @@ log=open(ROOT/'ui-test.log','w')
 p=subprocess.Popen(['qs','-p',str(CONFIG),'--no-color'],stdout=log,stderr=log)
 def ipc(method,*args):
     result=subprocess.check_output(['qs','ipc','-p',str(CONFIG),'call','test',method,*map(str,args)],text=True,stderr=subprocess.STDOUT)
-    return json.loads(result) if method in ('state', 'notificationState') else result
+    return json.loads(result) if method in ('state', 'notificationState', 'historyPosition') else result
 try:
     for _ in range(60):
         if p.poll() is not None: raise RuntimeError((ROOT/'ui-test.log').read_text())
@@ -104,7 +104,9 @@ try:
     s=ipc('state'); assert s['mode']==0,s
     print('PASS power, theme and wallpaper IPC shortcuts toggle and switch panels',flush=True)
     send('Panel header', 'Check unread badge placement.')
-    for mode in (2, 4, 5, 6, 7, 8, 10, 11, 12, 13):
+    shortcut('openPowerMenu')
+    s=ipc('state'); assert s['mode']==2 and s['unread']>0 and s['badge'] is None,s
+    for mode in (4, 5, 6, 7, 8, 10, 11, 12, 13):
         ipc('mode',mode)
         time.sleep(.35)
         s=ipc('state'); badge=s['badge']
@@ -112,5 +114,52 @@ try:
         center=badge['x'] + badge['width']/2
         assert 359 <= center <= 395,(mode,s)
     print('PASS unread badge placement across narrow panel headers and compact menus',flush=True)
+    shortcut('toggleControlCenter')
+    send('First unread', 'One')
+    send('Second unread', 'Two')
+    s=ipc('state'); assert s['mode']==3 and s['pinned'] and s['unread']>=2,s
+    shortcut('markNotificationsRead')
+    after=ipc('state')
+    assert after['unread']==0 and after['history']==s['history'] and after['mode']==3,after
+    for i in range(8):
+        send(f'Scroll test {i}', 'Variable height message. ' * (i + 1))
+    time.sleep(.3)
+    start=ipc('historyPosition')
+    ipc('scrollKey','j')
+    down=ipc('historyPosition')
+    assert down['viewportY'] < start['viewportY'] or down['offset'] > start['offset'],(start,down)
+    ipc('scrollKey','k')
+    assert ipc('historyPosition')==start
+    for key, index in [('next',1),('next',2),('previous',1)]:
+        ipc('scrollKey',key)
+        position=ipc('historyPosition')
+        assert position['index']==index,(key,index,position)
+    ipc('scrollKey','j')
+    assert ipc('historyPosition')['offset'] > position['offset']
+    ipc('scrollKey','k')
+    assert ipc('historyPosition')==position
+    shortcut('clearNotifications')
+    after=ipc('state')
+    assert after['history']==after['unread']==0 and after['mode']==3,after
+    ipc('scrollKey','next')
+    print('PASS Control Center scroll keys, card jumps, and clear-history shortcut',flush=True)
+    shortcut('toggleControlCenter')
+    s=ipc('state'); assert s['mode']==0 and not s['pinned'],s
+    print('PASS Control Center shortcut toggles and mark-read preserves history',flush=True)
+    # Device pages return to their parent. All other pages opened from idle collapse.
+    # The AirDrop recipient picker is exercised separately with a fake receiver.
+    for mode in range(1, 14):
+        ipc('reset')
+        if mode == 3:
+            shortcut('toggleControlCenter')
+        else:
+            ipc('mode',mode)
+        ipc('escapePress')
+        assert ipc('state')['mode']==mode,mode
+        ipc('escapeRelease')
+        expected = 3 if mode in (10, 11, 12) else 1 if mode == 13 else 0
+        assert ipc('state')['mode']==expected,(mode,ipc('state'))
+        assert int(ipc('escapedKeys'))==0,mode
+    print('PASS Escape closes island pages and consumes both key events',flush=True)
 finally:
     p.terminate(); p.wait(timeout=5); log.close()

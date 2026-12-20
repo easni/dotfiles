@@ -57,6 +57,14 @@ Singleton {
         case "openClipboard": session.launcher.openClipboard(); break
         case "openBluetooth": navigation.openBluetooth(); break
         case "openNotifications": navigation.openNotifications(); break
+        case "toggleControlCenter":
+            if (state.mode === state.controlCenterMode) navigation.reset()
+            else {
+                state.returnToExpanded = false
+                state.islandPinned = true
+                navigation.openControlCenter()
+            }
+            break
         case "openExpandedHome": navigation.openExpanded(); break
         case "reset": navigation.reset(); break
         case "openPowerMenu":

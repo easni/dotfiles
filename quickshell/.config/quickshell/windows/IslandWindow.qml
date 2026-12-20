@@ -15,7 +15,11 @@ PanelWindow {
 
     visible: ThemeService.ready
 
-    readonly property bool modalOpen: ThemeService.ready && session.state.modal
+    // Only one output can hold the compositor's keyboard grab. A modal
+    // keeps priority over an expanded or pinned island on another monitor.
+    readonly property bool keyboardOpen: ThemeService.ready && !compact
+        && (session.state.modal || (IslandRegistry.target === session
+            && !IslandRegistry.sessions.some(other => other.state.modal)))
 
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === session.screenName)
     readonly property int specialWorkspaceId: monitor?.lastIpcObject.specialWorkspace?.id ?? 0
@@ -39,7 +43,7 @@ PanelWindow {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (root.modalOpen && (event.name === "workspacev2"
+            if (root.keyboardOpen && (event.name === "workspacev2"
                     || event.name === "focusedmonv2"
                     || event.name === "activespecialv2")) {
                 focusGrab.active = false
@@ -51,31 +55,31 @@ PanelWindow {
     Timer {
         id: restoreGrab
         interval: 0
-        onTriggered: focusGrab.active = root.modalOpen
+        onTriggered: focusGrab.active = root.keyboardOpen
     }
 
-    onModalOpenChanged: {
+    onKeyboardOpenChanged: {
         restoreGrab.stop()
-        focusGrab.active = modalOpen
+        focusGrab.active = keyboardOpen
     }
 
     HyprlandFocusGrab {
         id: focusGrab
 
-        active: root.modalOpen
+        active: root.keyboardOpen
 
         windows: [ root ]
 
         onCleared: {
-            if (session.state.launcher) session.launcher.close()
-            else if (session.state.mode === session.state.calendarMode) session.navigation.closeCalendar()
-            else if (session.state.modal) session.navigation.reset()
+            if (!root.keyboardOpen) return
+            if (session.state.modal) IslandRegistry.closeModal(session)
+            else session.navigation.reset()
         }
     }
 
     // Exclusive layer focus conflicts with Hyprland's outside-click grab.
     // Keep the window focusable while the grab is being renewed, too.
-    focusable: root.modalOpen || (ThemeService.ready && session.state.devicePage)
+    focusable: root.keyboardOpen
 
     anchors {
         top: true
