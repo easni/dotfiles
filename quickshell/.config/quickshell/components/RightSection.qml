@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 
 import "../styles"
 import "../core"
@@ -28,6 +29,27 @@ Item {
 
             icon: StatusManager.icon
             title: StatusManager.title
+        }
+
+        Button {
+            id: airDropButton
+            objectName: "airDropButton"
+            Accessible.name: "AirDrop"
+            anchors.verticalCenter: pill.verticalCenter
+            width: pill.implicitHeight
+            height: width
+            padding: 7
+            hoverEnabled: true
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: "AirDrop"
+            contentItem: SvgIcon { source: "../assets/icons/airdrop.svg" }
+            background: Rectangle {
+                radius: 10
+                color: airDropButton.down ? Theme.buttonPressed : airDropButton.hovered ? Theme.buttonHover : Theme.surface
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            onClicked: islandContext.navigation.openDevicePage(islandContext.state.airDropMode)
         }
 
         Rectangle {

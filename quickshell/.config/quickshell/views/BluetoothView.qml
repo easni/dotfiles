@@ -23,6 +23,19 @@ FocusScope {
     }
     Keys.forwardTo: [escapeKey]
 
+    Timer { id: feedbackTimer; interval: 5000 }
+    Connections {
+        target: NotificationService
+        function onArrived(entry) {
+            if (FocusService.enabled || !root.islandContext.notifications.receiving
+                    || root.islandContext.state.mode !== root.islandContext.state.bluetoothMode) return
+            if (entry.app === "Luci" && (entry.summary === "Bluetooth connected" || entry.summary === "Bluetooth disconnected")) {
+                feedback.text = entry.summary + " · " + entry.body
+                feedbackTimer.restart()
+            }
+        }
+    }
+
     function symbol(kind) {
         return /keyboard/i.test(kind) ? "󰌌" : /mouse/i.test(kind) ? "󰍽"
             : /audio|headset|headphone|speaker/i.test(kind) ? "󰓃" : "󰂯"
@@ -31,31 +44,13 @@ FocusScope {
         anchors.fill: parent
         anchors.margins: 20
         spacing: 12
-        RowLayout {
+        PanelHeader {
             Layout.fillWidth: true
-            NotificationButton {
-                text: "‹"
-                Accessible.name: "Back to control center"
-                onClicked: islandContext.navigation.closeBluetooth()
-            }
-            Text {
-                Layout.fillWidth: true
-                text: root.width < 380 ? "Devices" : "Bluetooth & Devices"
-                font.pixelSize: 18; font.weight: Font.DemiBold
-                color: Theme.textPrimary
-                elide: Text.ElideRight
-            }
-            NotificationButton {
-                visible: NotificationService.unreadCount > 0
-                text: String(NotificationService.unreadCount)
-                Accessible.name: "Unread notifications"
-                onClicked: islandContext.navigation.openNotifications()
-            }
-            NotificationButton {
-                text: "×"
-                Accessible.name: "Close devices"
-                onClicked: islandContext.navigation.reset()
-            }
+            title: root.width < 380 ? "Devices" : "Bluetooth & Devices"
+            backLabel: "Back to Control Center"
+            closeLabel: "Close devices"
+            onBackRequested: root.islandContext.navigation.closeBluetooth()
+            onCloseRequested: root.islandContext.navigation.reset()
         }
         RowLayout {
             Layout.fillWidth: true
@@ -79,6 +74,14 @@ FocusScope {
             currentIndex: BluetoothService.adapterIndex
             onActivated: index => BluetoothService.adapterIndex = index
             Accessible.name: "Bluetooth adapter"
+        }
+        Text {
+            id: feedback
+            objectName: "bluetoothConnectionFeedback"
+            visible: feedbackTimer.running && !FocusService.enabled
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            color: Theme.textSecondary; font.pixelSize: 13; wrapMode: Text.Wrap
         }
         Text {
             visible: text !== ""
@@ -121,9 +124,9 @@ FocusScope {
                             ? (modelData.connected ? "Disconnecting…" : "Connecting…")
                             : modelData.blocked ? "Blocked in Bluetooth settings"
                             : modelData.connected ? "Connected" : "Disconnected"
-                        batteryText: modelData.connected && modelData.batteryAvailable
-                            ? "Battery · " + Math.round(modelData.battery * 100) + "%" : "Battery unavailable"
-                        lowBattery: modelData.connected && modelData.batteryAvailable && modelData.battery <= 0.2
+                        readonly property int batteryPercent: BluetoothService.batteryPercent(modelData)
+                        batteryText: batteryPercent >= 0 ? "Battery · " + batteryPercent + "%" : "Battery unavailable"
+                        lowBattery: batteryPercent >= 0 && batteryPercent <= 20
                         error: BluetoothService.deviceError(modelData)
                         actions: [
                             NotificationButton {

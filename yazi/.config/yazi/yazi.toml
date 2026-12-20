@@ -12,7 +12,7 @@ sort_dir_first = true
 sort_translit  = false
 sort_fallback  = "alphabetical"
 linemode       = "none"
-show_hidden    = true
+show_hidden    = false
 show_symlink   = true
 scrolloff      = 5
 mouse_events   = [ "click", "scroll", "drag" ]
@@ -85,8 +85,8 @@ rules = [
 	{ mime = "inode/empty", use = [ "edit", "reveal" ] },
 	# Virtual file system
 	{ mime = "vfs/{absent,stale}", use = "download" },
-	# PDF with zathura
-    	{ mime = "application/pdf", use = "zathura" },
+	# Prefer Zathura on macOS
+	{ mime = "application/pdf", use = [ "zathura", "open", "reveal" ] },
 	# Fallback
 	{ url = "*", use = [ "open", "reveal" ] },
 ]

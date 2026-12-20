@@ -45,8 +45,9 @@ hl.bind(mainMod .. " + L",
 hl.bind(mainMod .. " + F",
     hl.dsp.window.fullscreen())
 
-hl.bind(mainMod .. " + N",
-    hl.dsp.exec_cmd("swaync-client -t"))
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs ipc call luci toggleControlCenter"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call luci markNotificationsRead"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call luci clearNotifications"))
 
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))

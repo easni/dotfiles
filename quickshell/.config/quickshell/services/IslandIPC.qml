@@ -13,6 +13,9 @@ Scope {
         function openAppLauncher() { IslandRegistry.dispatch("openAppLauncher", root.targetSession) }
         function openClipboard() { IslandRegistry.dispatch("openClipboard", root.targetSession) }
         function openNotifications() { IslandRegistry.dispatch("openNotifications", root.targetSession) }
+        function toggleControlCenter() { IslandRegistry.dispatch("toggleControlCenter", root.targetSession) }
+        function markNotificationsRead() { NotificationService.markRead() }
+        function clearNotifications() { NotificationService.clear() }
         function openPowerMenu() { IslandRegistry.dispatch("openPowerMenu", root.targetSession) }
         function openExpandedHome() { IslandRegistry.dispatch("openExpandedHome", root.targetSession) }
         function reset() { IslandRegistry.dispatch("reset", root.targetSession) }

@@ -8,6 +8,27 @@ import "../components"
 
 Item {
     id: root
+    readonly property bool atStart: list.atYBeginning
+
+    function scrollBy(pixels) {
+        list.cancelFlick()
+        list.contentY = list.originY + Math.max(0, Math.min(list.contentY - list.originY + pixels,
+                                                            list.contentHeight - list.height))
+    }
+
+    function jumpNotification(direction) {
+        list.cancelFlick()
+        if (!list.count || (direction > 0 ? list.atYEnd : list.atYBeginning)) return
+        // The viewport can start inside a variable-height card or in the gap after it.
+        const top = list.contentY
+        let index = list.indexAt(1, top)
+        if (index < 0) index = list.indexAt(1, top + list.spacing)
+        const card = list.itemAtIndex(index)
+        if (!card) return
+        if (direction > 0 && card.y <= top + 0.5) ++index
+        if (direction < 0 && card.y >= top - 0.5) --index
+        list.positionViewAtIndex(Math.max(0, Math.min(index, list.count - 1)), ListView.Beginning)
+    }
     // Keep unread messages identifiable throughout this visit to the center.
     Component.onDestruction: NotificationService.markRead()
 
@@ -31,6 +52,7 @@ Item {
         }
         ListView {
             id: list
+            objectName: "notificationHistory"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

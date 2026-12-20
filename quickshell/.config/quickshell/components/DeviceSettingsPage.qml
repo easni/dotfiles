@@ -7,6 +7,7 @@ import "../styles"
 FocusScope {
     id: root
     required property string title
+    property string backLabel: "Back to Control Center"
     default property alias pageContents: sections.data
     property var islandContext: IslandRegistry.contextFor(parent)
     required property real availableWidth
@@ -26,24 +27,13 @@ FocusScope {
         anchors.fill: parent
         anchors.margins: 20
         spacing: 12
-        RowLayout {
-            NotificationButton {
-                text: "‹"
-                Accessible.name: "Back to Control Center"
-                onClicked: root.islandContext.navigation.closeDevicePage()
-            }
-            Text {
-                text: root.title
-                Layout.fillWidth: true
-                color: Theme.textPrimary
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-            }
-            NotificationButton {
-                text: "×"
-                Accessible.name: "Close " + root.title.toLowerCase() + " settings"
-                onClicked: root.islandContext.navigation.reset()
-            }
+        PanelHeader {
+            Layout.fillWidth: true
+            title: root.title
+            backLabel: root.backLabel
+            closeLabel: "Close " + root.title.toLowerCase() + " settings"
+            onBackRequested: root.islandContext.navigation.closeDevicePage()
+            onCloseRequested: root.islandContext.navigation.reset()
         }
         Flickable {
             id: scroll

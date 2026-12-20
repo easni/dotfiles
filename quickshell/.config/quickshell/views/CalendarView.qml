@@ -154,12 +154,14 @@ FocusScope {
                 }
             }
             }
-            CalendarIconButton {
+            NavigationButton {
                 id: closeButton
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                symbol: "\u00d7"
-                hint: "Close calendar"
+                Accessible.name: "Close calendar"
+                ToolTip.visible: hovered
+                ToolTip.text: Accessible.name
+                ToolTip.delay: 500
                 onClicked: islandContext.navigation.closeCalendar()
             }
         }
@@ -280,7 +282,14 @@ FocusScope {
             ColumnLayout {
                 width: parent.width
                 spacing: 14
-                CalendarIconButton { symbol: "\u2190"; hint: "Back to calendar"; onClicked: root.selectedEvent = null }
+                NavigationButton {
+                    back: true
+                    Accessible.name: "Back to calendar"
+                    ToolTip.visible: hovered
+                    ToolTip.text: Accessible.name
+                    ToolTip.delay: 500
+                    onClicked: root.selectedEvent = null
+                }
                 Repeater {
                     model: root.selectedEvent ? [root.selectedEvent.summary, root.selectedEvent.calendarName,
                         root.selectedEvent.allDay

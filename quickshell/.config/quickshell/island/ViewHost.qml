@@ -5,30 +5,39 @@ import "../core"
 import "../components"
 import "../services"
 
-Item {
+FocusScope {
     property var islandContext: IslandRegistry.contextFor(parent)
 
     id: root
+    focus: islandContext.state.mode !== islandContext.state.defaultMode
+    Keys.forwardTo: [escapeKey]
+    EscapeKeyHandler {
+        id: escapeKey
+        onTriggered: root.islandContext.navigation.reset()
+    }
 
     property real availableWidth: 420
     property real availableHeight: 480
 
     implicitWidth: viewLoader.item ? viewLoader.item.implicitWidth : 0
-    readonly property bool showBadge: !islandContext.state.devicePage && islandContext.state.mode !== islandContext.state.calendarMode && islandContext.state.mode !== islandContext.state.defaultMode && islandContext.state.mode !== islandContext.state.expandedMode && islandContext.state.mode !== islandContext.state.powerMenuMode && islandContext.state.mode !== islandContext.state.controlCenterMode && !islandContext.notifications.visible && NotificationService.unreadCount > 0
-    implicitHeight: viewLoader.item ? viewLoader.item.implicitHeight : 0
+    // The media view has no title row. Reserve space above its controls.
+    readonly property real badgeRowHeight: topBadge.visible ? topBadge.height + 8 : 0
+    implicitHeight: viewLoader.height + badgeRowHeight
 
     NotificationBadge {
-        visible: root.showBadge
-        z: 10
+        id: topBadge
+        visible: NotificationService.unreadCount > 0 && islandContext.state.mode === islandContext.state.mediaControlsMode
         anchors.top: parent.top
-        anchors.topMargin: 21
+        anchors.topMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
     Loader {
         id: viewLoader
+        focus: true
 
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
 
         width: item ? item.implicitWidth : 0
         height: item ? item.implicitHeight : 0
@@ -44,6 +53,10 @@ Item {
                 return overlayView
 
             switch (islandContext.state.mode) {
+            case islandContext.state.airDropSendMode:
+                return sendView
+            case islandContext.state.airDropMode:
+                return airDropView
             case islandContext.state.brightnessMode:
                 return brightnessView
             case islandContext.state.audioMode:
@@ -80,6 +93,16 @@ Item {
                 return defaultView
             }
         }
+    }
+
+    Component {
+        id: sendView
+        AirDropSendView { availableWidth: root.availableWidth; availableHeight: root.availableHeight }
+    }
+
+    Component {
+        id: airDropView
+        AirDropView { availableWidth: root.availableWidth; availableHeight: root.availableHeight }
     }
 
     Component {

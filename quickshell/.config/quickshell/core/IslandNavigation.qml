@@ -38,6 +38,12 @@ QtObject {
 
     function closeDevicePage() {
         ignoreNextIslandTap()
+        if (root.state.mode === root.state.airDropMode) {
+            root.state.islandPinned = deviceReturnExpanded
+            root.state.returnToExpanded = false
+            openExpanded()
+            return
+        }
         root.state.islandPinned = deviceReturnPinned
         root.state.returnToExpanded = deviceReturnExpanded
         root.state.mode = root.state.controlCenterMode

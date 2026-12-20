@@ -40,6 +40,9 @@ ShellRoot {
         Item {
             id: canvas
             anchors.fill: parent
+            property int escapedKeys: 0
+            Keys.onPressed: event => { if (event.key === Qt.Key_Escape) escapedKeys++ }
+            Keys.onReleased: event => { if (event.key === Qt.Key_Escape) escapedKeys++ }
             Rectangle { anchors.fill: parent; color: "#252a33" }
             Island {
                 id: capsule
@@ -74,6 +77,22 @@ ShellRoot {
             mouse.mouseClick(body, 100, 80)
         }
         function click(x: int, y: int) { mouse.mouseClick(canvas,x,y) }
+        function escapePress() { mouse.keyPress(Qt.Key_Escape) }
+        function escapeRelease() { mouse.keyRelease(Qt.Key_Escape) }
+        function scrollKey(key: string) {
+            switch (key) {
+            case "j": mouse.keyClick(Qt.Key_J); break
+            case "k": mouse.keyClick(Qt.Key_K); break
+            case "next": mouse.keyClick(Qt.Key_N, Qt.ControlModifier); break
+            case "previous": mouse.keyClick(Qt.Key_P, Qt.ControlModifier); break
+            }
+        }
+        function historyPosition(): string {
+            const list = testRoot.findItem(capsule, "notificationHistory")
+            return JSON.stringify({offset: list.contentY - list.originY, index: list.indexAt(1, list.contentY + 1),
+                viewportY: list.mapToItem(canvas, 0, 0).y})
+        }
+        function escapedKeys(): int { return canvas.escapedKeys }
         function quiet(value: bool) { FocusService.enabled = value }
         function reset() { IslandController.reset() }
         function clickBadge() {

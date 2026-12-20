@@ -21,25 +21,37 @@ Item {
     implicitWidth: Math.min(520, availableWidth)
     implicitHeight: Math.min(530, availableHeight)
 
-    RowLayout {
+    function scrollBy(pixels) {
+        // On narrow screens, scroll the controls out of the way before the history.
+        if ((pixels > 0 && !scroll.atYEnd) || (pixels < 0 && history.atStart)) {
+            scroll.cancelFlick()
+            scroll.contentY = Math.max(0, Math.min(scroll.contentY + pixels, scroll.contentHeight - scroll.height))
+        } else {
+            history.scrollBy(pixels)
+        }
+    }
+
+    function jumpNotification(direction) {
+        if (!NotificationService.history.length) return
+        scroll.cancelFlick()
+        scroll.contentY = Math.max(0, scroll.contentHeight - scroll.height)
+        history.jumpNotification(direction)
+    }
+
+    Shortcut { sequence: "J"; onActivated: root.scrollBy(40) }
+    Shortcut { sequence: "K"; onActivated: root.scrollBy(-40) }
+    Shortcut { sequence: "Ctrl+N"; onActivated: root.jumpNotification(1) }
+    Shortcut { sequence: "Ctrl+P"; onActivated: root.jumpNotification(-1) }
+
+    PanelHeader {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 22
-        height: 28
-        Text {
-            text: "Control Center"
-            color: Theme.textPrimary
-            font.pixelSize: 20
-            font.bold: true
-            Layout.fillWidth: true
-        }
-        NotificationButton {
-            text: "×"
-            subtle: true
-            Accessible.name: "Close control center"
-            onClicked: islandContext.navigation.reset()
-        }
+        title: "Control Center"
+        closeLabel: "Close control center"
+        showNotificationBadge: false
+        onCloseRequested: root.islandContext.navigation.reset()
     }
 
     Flickable {
@@ -167,6 +179,7 @@ Item {
                 clip: true
 
                 NotificationView {
+                    id: history
                     anchors.fill: parent
                     anchors.margins: 14
                 }

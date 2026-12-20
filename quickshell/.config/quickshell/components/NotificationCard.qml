@@ -93,9 +93,7 @@ Rectangle {
                 font.pixelSize: 11
                 color: Theme.textMuted
             }
-            NotificationButton {
-                text: "×"
-                subtle: true
+            NavigationButton {
                 Accessible.name: "Dismiss notification"
                 onClicked: root.dismissRequested()
             }

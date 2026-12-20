@@ -63,11 +63,92 @@ ShellRoot {
             canvas.grabToImage(result => saved = result.saveToFile(Quickshell.env("LUCI_TEST_OUTPUT")+"/"+name+".png"))
             until(() => saved, "Screenshot")
         }
+        function bluetoothMessages() {
+            return NotificationService.history.filter(entry => entry.app === "Luci" && entry.summary.startsWith("Bluetooth "))
+        }
+        function expectBluetoothMessage(count, summary, name) {
+            until(() => bluetoothMessages().length >= count, summary)
+            const messages = bluetoothMessages()
+            check(messages.length === count && messages[0].summary === summary && messages[0].body === name,
+                  "Unexpected Bluetooth notifications")
+        }
         function run() {
             speaker.adapter = adapter
             BluetoothService.adapters = [adapter]
             BluetoothService.sourceDevices = [unsaved, speaker]
+            BluetoothService.powerDevices = [
+                {ready: true, isPresent: true, percentage: 0.12, nativePath: "hid-00:11:22:33:44:55-battery-2"},
+                {ready: true, isPresent: true, percentage: 0.99, nativePath: "hid-aa:bb:cc:dd:ee:ff-battery-144"}
+            ]
+            check(BluetoothService.batteryPercent(speaker) === 99, "Match the HID battery by address")
+            speaker.batteryAvailable = true
+            check(BluetoothService.batteryPercent(speaker) === 0, "Prefer a reported BlueZ battery, including zero")
+            speaker.batteryAvailable = false
+            BluetoothService.initialize()
+            until(() => BluetoothService.previousConnectionNames !== null, "Bluetooth startup")
+            check(bluetoothMessages().length === 0, "Already-connected speaker announced on startup")
             DeviceInfoService.active = false
+            IslandController.restoreExpanded()
+            wait(350)
+            const airDrop = findChild(island, "airDropButton")
+            check(airDrop && airDrop.visible, "AirDrop icon on expanded island")
+            mouseClick(airDrop)
+            until(() => IslandState.mode === IslandState.airDropMode && AirDropService.status === "Not receiving", "Open AirDrop")
+            NotificationService.send("Device test", "Unread", "")
+            until(() => NotificationService.unreadCount > 0, "Show unread count during AirDrop tests")
+            for (const [label, status] of [["On for 10 min", "Receiving for 10 minutes"], ["On once", "Receiving once"], ["Off", "Not receiving"]]) {
+                const control = findChild(island, label)
+                check(!!control, "Missing AirDrop button " + label)
+                mouseClick(control)
+                until(() => AirDropService.status === status, label)
+            }
+            keyClick(Qt.Key_Escape)
+            check(IslandState.mode === IslandState.expandedMode && IslandState.islandPinned, "Escape restores expanded island")
+            island.edgeDrag = true
+            until(() => Math.abs(island.width - 520) < 0.1, "Drop zone matches Control Center width")
+            island.availableWidth = 300
+            until(() => Math.abs(island.width - 300) < 0.1, "Drop zone fits narrow screens")
+            const drop = findChild(island, "islandFileDrop")
+            check(findChild(drop, "notificationBadge").visible, "Drop target shows unread badge")
+            island.edgeDrag = false
+            function openSendPicker() {
+                findChild(island, "islandFileDrop").filesDropped(["/tmp/First file.txt", "/tmp/100% #2.pdf"])
+                const recipients = findChild(island, "airDropRecipients")
+                until(() => recipients && recipients.itemAtIndex(0), "Nearby AirDrop recipient")
+                return recipients
+            }
+            findChild(island, "islandFileDrop").filesDropped(["/tmp/Cancel.txt"])
+            until(() => AirDropService.busy, "Omdrop starting")
+            IslandController.reset()
+            until(() => !AirDropService.busy && !AirDropService.stopAfterPicker
+                  && AirDropService.status === "Not receiving", "Cancel during startup stops receiver")
+            openSendPicker()
+            until(() => AirDropService.status === "Receiving until closed", "Receiver on before cancel")
+            keyClick(Qt.Key_Escape)
+            until(() => AirDropService.status === "Not receiving", "Cancel without selecting a recipient stops receiver")
+            const recipients = openSendPicker()
+            until(() => Math.abs(island.width - 300) < 0.1, "Recipient picker fits narrow screens")
+            island.availableWidth = 520
+            until(() => Math.abs(island.width - 520) < 0.1, "Recipient picker matches Control Center width")
+            const pickerBadge = findChild(recipients.parent.parent.parent, "notificationBadge")
+            check(pickerBadge && pickerBadge.visible && pickerBadge.mapToItem(island, 0, 0).x > island.width / 2,
+                  "Recipient picker shows badge beside centered AirDrop icon")
+            mouseClick(recipients.itemAtIndex(0))
+            until(() => NotificationService.history.some(e => e.summary === "Transfer complete" && e.body === "Sent to Test Mac"),
+                  "Click sends both paths to chosen address")
+            check(AirDropService.status === "Receiving until closed", "Receiver stays on while picker is open")
+            keyClick(Qt.Key_Escape)
+            check(IslandState.mode === IslandState.defaultMode && !IslandState.airDropFiles.length, "Dismiss AirDrop send")
+            until(() => AirDropService.status === "Not receiving", "Receiver turns off after dismissing completed send")
+            const nextRecipients = openSendPicker()
+            wait(350)
+            mouseClick(nextRecipients.itemAtIndex(0))
+            until(() => AirDropService.sending, "Second send started")
+            keyClick(Qt.Key_Escape)
+            check(AirDropService.sending && IslandState.mode === IslandState.defaultMode, "Dismiss while sending")
+            until(() => NotificationService.history.filter(e => e.summary === "Transfer complete").length === 2,
+                  "Background send completes")
+            until(() => AirDropService.status === "Not receiving", "Receiver turns off after background send")
             IslandController.openControlCenter()
             IslandState.islandPinned = true
             IslandController.openBluetooth()
@@ -83,18 +164,24 @@ ShellRoot {
             BluetoothService.toggleDevice(speaker)
             check(BluetoothService.busy(speaker), "Disconnect pending")
             speaker.connected = false
-            speaker.state = BluetoothDeviceState.Disconnected
+            check(BluetoothService.batteryPercent(speaker) === -1, "Hide a disconnected HID battery")
             BluetoothService.reconcile()
             check(!BluetoothService.busy(speaker), "Disconnect completion")
+            expectBluetoothMessage(1, "Bluetooth disconnected", speaker.name)
+            const feedback = findChild(island, "bluetoothConnectionFeedback")
+            check(feedback && feedback.visible && feedback.text.includes(speaker.name), "Disconnect visible in Bluetooth menu")
+            speaker.state = BluetoothDeviceState.Disconnected
             BluetoothService.toggleDevice(speaker)
             BluetoothService.operations[speaker.dbusPath].deadline = 0
             BluetoothService.reconcile()
             check(BluetoothService.deviceError(speaker) !== "", "Timeout error")
             BluetoothService.toggleDevice(speaker)
             speaker.connected = true
-            speaker.state = BluetoothDeviceState.Connected
             BluetoothService.reconcile()
             check(!BluetoothService.deviceError(speaker), "Retry clears error")
+            expectBluetoothMessage(2, "Bluetooth connected", speaker.name)
+            check(feedback.visible && feedback.text === "Bluetooth connected · " + speaker.name, "Reconnect visible in Bluetooth menu")
+            speaker.state = BluetoothDeviceState.Connected
             BluetoothService.toggle()
             BluetoothService.reconcile()
             check(!BluetoothService.enabled, "Power off")
@@ -146,7 +233,9 @@ ShellRoot {
             wait(400)
             grab("devices-light")
             BluetoothService.adapters = []
+            speaker.name = "Renamed speaker"
             BluetoothService.sourceDevices = []
+            expectBluetoothMessage(3, "Bluetooth disconnected", "Renamed speaker")
             wait(50)
             check(!BluetoothService.available, "Adapter removal")
             console.log("PASS device models, actions, batteries, audio routing, navigation, hover and layouts")

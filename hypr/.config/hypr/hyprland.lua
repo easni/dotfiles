@@ -61,6 +61,12 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- hl.permission("/usr/(lib|libexec|lib64)/xdg-desktop-portal-hyprland", "screencopy", "allow")
 -- hl.permission("/usr/(bin|local/bin)/hyprpm", "plugin", "allow")
 
+hl.config({
+    ecosystem = {
+        no_donation_nag = true
+    }
+})
+
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -212,6 +218,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,    -- Set to 0 or 1 to disable the anime mascot wallpapers
         disable_hyprland_logo   = true, -- If true disables the random hyprland logo / anime girl background. :(
+        focus_on_activate       = true,
     },
 })
 
@@ -257,17 +264,38 @@ hl.device({
 hl.bind("mouse:277", hl.dsp.exec_cmd("notify-send 'thumb button pressed'"))
 
 -- Settings for apple magic trackpad
+-- Low gain for precise placement, rising gain for faster finger movement.
+local trackpadAccel = "custom 1 0 0.16 0.44 0.90 1.6 2.5 3.6 4.9 6.4 8.1 10"
+-- Keep slow scrolling at 1x and ramp up to 2x for fast swipes.
+local trackpadScrollPoints = "2 0 2 4.8 8.7 14 20 24"
+
 hl.device({
     name = "apple-inc.-magic-trackpad",
-    sensitivity = 0.1,
+    clickfinger_behavior = true,
+    sensitivity = -0.5,
     natural_scroll = true,
-    scroll_factor = 0.25,
+    scroll_factor = 0.02,
+    scroll_points = trackpadScrollPoints,
+    drag_3fg = 1,
     tap_and_drag = false,
-    accel_profile = "adaptive",
+    accel_profile = trackpadAccel,
+})
+
+-- The USB Magic Trackpad also exposes a second input interface.
+hl.device({
+    name = "apple-inc.-magic-trackpad-1",
+    clickfinger_behavior = true,
+    sensitivity = -0.5,
+    natural_scroll = true,
+    scroll_factor = 0.02,
+    scroll_points = trackpadScrollPoints,
+    drag_3fg = 1,
+    tap_and_drag = false,
+    accel_profile = trackpadAccel,
 })
 
 hl.gesture({
-    fingers = 3,
+    fingers = 4,
     direction = "horizontal",
     action = "workspace"
 })
@@ -307,6 +335,10 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + D", hl.dsp.window.pseudo())
 
 -- For Luci:
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs ipc call luci toggleControlCenter"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call luci markNotificationsRead"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call luci clearNotifications"))
+
 hl.bind(mainMod .. " + P",
     hl.dsp.exec_cmd("qs ipc call luci openPowerMenu"))
 

@@ -9,6 +9,7 @@ ShellRoot {
     Component.onCompleted: {
         NotificationController.initialize()
         NotificationService.initialize()
+        BluetoothService.initialize()
     }
     StatusWatcher {}
     WorkspaceService {}
