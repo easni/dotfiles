@@ -367,6 +367,20 @@ hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down"}))
 hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up"}))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right"})) 
 
+hl.bind(mainMod .. " + grave", function()
+    local window = hl.get_active_window()
+    if not window then return end
+
+    hl.dispatch(hl.dsp.window.cycle_next({
+        floating = not window.floating,
+        tiled = window.floating,
+    }))
+end, { description = "Switch focus between tiled and floating windows" })
+
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }), {
+    description = "Switch to last active workspace"
+})
+
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
