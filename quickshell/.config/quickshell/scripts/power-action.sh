@@ -99,56 +99,25 @@ hyprlock_args() {
     fi
 }
 
-run_hyprlock() {
-    # Hyprlock 0.9.8 reports these just before its fades. Only adjust rendering.
-    # If the messages change, Hyprland keeps the desktop hidden behind the lock.
-    local line
-    stdbuf -oL -eL hyprlock "$@" 2>&1 | while IFS= read -r line; do
-        case "$line" in
-            *"]: Locking session"|*"]: auth: authenticated for hyprlock")
-                hyprctl eval 'showDesktopForLockFade()' >/dev/null
-                ;;
-        esac
-        printf '%s\n' "$line"
-    done
-    return "${PIPESTATUS[0]}"
-}
-
-lock() {
-    local background="${1:-false}"
-
-    if pidof hyprlock >/dev/null 2>&1; then
-        return 0
-    fi
-
-    if command -v hyprlock >/dev/null 2>&1; then
-        mapfile -t args < <(hyprlock_args)
-
-        if [[ "$background" == "true" ]]; then
-            run_hyprlock "${args[@]}" &
-        else
-            run_hyprlock "${args[@]}"
-        fi
-
-        return 0
-    fi
-
-    loginctl lock-session
-}
-
 case "$ACTION" in
     lock)
-        lock
+        pgrep -u "$UID" -x hyprlock >/dev/null && exit 0
+        mapfile -t args < <(hyprlock_args)
+        [[ "${2:-}" == --no-fade-in ]] && args+=(--no-fade-in)
+        exec hyprlock "${args[@]}"
         ;;
 
     suspend)
-        lock true
-        sleep 1
-        systemctl suspend
+        # Hypridle handles locking for every suspend request, including this one.
+        if ! pgrep -u "$UID" -x hypridle >/dev/null || ! command -v hyprlock >/dev/null; then
+            echo "Cannot suspend from Luci without hypridle and hyprlock" >&2
+            exit 1
+        fi
+        exec systemctl suspend
         ;;
 
     *)
-        echo "Usage: $0 {lock|suspend}" >&2
+        echo "Usage: $0 {lock [--no-fade-in]|suspend}" >&2
         exit 2
         ;;
 esac
