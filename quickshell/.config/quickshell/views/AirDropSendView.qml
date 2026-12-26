@@ -21,7 +21,6 @@ FocusScope {
     Keys.forwardTo: [escapeKey]
     EscapeKeyHandler { id: escapeKey; onTriggered: root.islandContext.navigation.reset() }
 
-    AirDropDiscovery { id: discovery; active: !AirDropService.sending && !root.sent }
     Connections {
         target: AirDropService
         function onTransferFinished(ok, message) {
@@ -80,14 +79,14 @@ FocusScope {
                 cellWidth: width / columns; cellHeight: 94
                 clip: true
                 visible: !root.sent && !AirDropService.sending
-                model: discovery.peers
+                model: AirDropService.peers
                 delegate: Button {
                     id: contact
                     required property var modelData
                     width: grid.cellWidth; height: grid.cellHeight
                     hoverEnabled: true
                     property string label: modelData.name || "Apple device"
-                    Accessible.name: "Send to " + label + " (" + modelData.mac + ")"
+                    Accessible.name: "Send to " + label + " (" + modelData.id + ")"
                     background: Rectangle { radius: 14; color: contact.hovered || contact.visualFocus ? Theme.surface : "transparent" }
                     contentItem: Column {
                         spacing: 4
@@ -111,12 +110,11 @@ FocusScope {
                         }
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
-                            visible: !contact.modelData.name || discovery.peers.filter(p => p.name === contact.label).length > 1
-                            text: contact.modelData.mac; color: Theme.textSecondary; font.pixelSize: 9
+                            visible: !contact.modelData.name || AirDropService.peers.filter(p => p.name === contact.label).length > 1
+                            text: contact.modelData.id; textFormat: Text.PlainText; elide: Text.ElideMiddle; color: Theme.textSecondary; font.pixelSize: 9
                         }
                     }
                     onClicked: {
-                        root.feedback = "Sending to " + contact.label + "…"
                         root.submitted = AirDropService.sendFiles(modelData, root.files)
                     }
                 }
@@ -126,8 +124,8 @@ FocusScope {
                 visible: !grid.visible || grid.count === 0
                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; textFormat: Text.PlainText
                 font.pixelSize: 13; color: Theme.textSecondary
-                text: root.sent || root.submitted ? root.feedback : AirDropService.sending ? "Another transfer is in progress."
-                    : discovery.error || (discovery.ready ? "Looking for nearby devices…" : "Starting AirDrop…")
+                text: root.sent ? root.feedback : AirDropService.sending ? AirDropService.progress
+                    : AirDropService.discoveryError || (AirDropService.scanning ? "Looking for nearby devices…" : "Starting AirDrop…")
             }
         }
         Text {
@@ -137,8 +135,8 @@ FocusScope {
         }
         NotificationButton {
             Layout.alignment: Qt.AlignHCenter
-            visible: discovery.error !== "" && !root.sent && !AirDropService.sending
-            text: "Retry discovery"; onClicked: discovery.retry()
+            visible: AirDropService.discoveryError !== "" && !root.sent && !AirDropService.sending
+            text: "Retry discovery"; onClicked: AirDropService.browse(true)
         }
     }
 }

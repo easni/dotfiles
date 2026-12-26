@@ -36,7 +36,7 @@ PanelWindow {
     readonly property bool grabOpen: keyboardOpen && !fullscreenHover
     // Toasts and notification previews both use the default navigation mode.
     // Only the preview needs pointer input over a fullscreen client.
-    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible && !capsule.showingDropZone
+    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible && !capsule.showingDropZone && !capsule.showingAirDrop
     readonly property bool hideCompactIsland: fullscreenPassthrough && !StatusManager.visible
     WlrLayershell.layer: fullscreen || !compact ? WlrLayer.Overlay : WlrLayer.Top
 
