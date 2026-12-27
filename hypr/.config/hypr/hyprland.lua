@@ -404,23 +404,23 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Screenshotting
 local screenshot_dir = os.getenv("HOME") .. "/Pictures/Screenshots"
 -- To disk
-hl.bind("ALT + SHIFT + 5", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + SUPER + 5", hl.dsp.exec_cmd(
     'mkdir -p "' .. screenshot_dir .. '" && ' ..
     'grim -g "$(slurp)" "' .. screenshot_dir .. '/$(date +%Y-%m-%d_%H-%M-%S).png"' .. ' && ' ..
     'notify-send -t 5000 "Screenshot saved"'
 ))
-hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + SUPER + 4", hl.dsp.exec_cmd(
     'mkdir -p "' .. screenshot_dir .. '" && ' ..
     'grim "' .. screenshot_dir .. '/$(date +%Y-%m-%d_%H-%M-%S).png"' .. ' && ' ..
     'notify-send -t 5000 "Screenshot saved"'
 ))
 
 -- To clipboard
-hl.bind("ALT + SUPER + SHIFT + 5", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + 5", hl.dsp.exec_cmd(
     'grim -g "$(slurp)" - | wl-copy' .. ' && ' ..
     'notify-send -t 5000 "Screenshot copied to clipboard"'
 ))
-hl.bind("ALT + SUPER + SHIFT + 4", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(
     'grim - | wl-copy' .. ' && ' ..
     'notify-send -t 5000 "Screenshot copied to clipboard"'
 ))
