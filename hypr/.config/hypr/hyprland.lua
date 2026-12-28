@@ -457,11 +457,15 @@ hl.bind("XF86MonBrightnessDown",
     hl.dsp.exec_cmd("~/.config/quickshell/scripts/brightness.sh 5%-"),
     { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+-- Control the island's selected player, with playerctl available when Luci is offline.
+local function bindMediaKey(key, action, fallback)
+    local command = "qs ipc call luci " .. action .. " || playerctl " .. fallback
+    hl.bind(key, hl.dsp.exec_cmd(command), { locked = true })
+end
+bindMediaKey("XF86AudioNext",  "nextTrack",      "next")
+bindMediaKey("XF86AudioPause", "togglePlayback", "play-pause")
+bindMediaKey("XF86AudioPlay",  "togglePlayback", "play-pause")
+bindMediaKey("XF86AudioPrev",  "previousTrack",  "previous")
 
 
 --------------------------------

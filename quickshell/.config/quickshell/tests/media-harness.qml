@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import Quickshell
+import Quickshell.Services.Mpris
 import "../components"
 import "../services"
 
@@ -32,6 +33,20 @@ ShellRoot {
                 if (actual !== expected)
                     throw new Error("Expected " + expected + ", got " + actual)
             }
+            const mpd = { playbackState: MprisPlaybackState.Stopped }
+            const browser = { playbackState: MprisPlaybackState.Paused }
+            const players = [browser, mpd]
+            compare(MediaService.selectPlayer([], mpd), null)
+            compare(MediaService.selectPlayer([mpd], null), mpd)
+            compare(MediaService.selectPlayer(players, mpd), browser)
+            mpd.playbackState = MprisPlaybackState.Playing
+            compare(MediaService.selectPlayer(players, browser), mpd)
+            mpd.playbackState = MprisPlaybackState.Paused
+            compare(MediaService.selectPlayer(players, mpd), mpd)
+            browser.playbackState = MprisPlaybackState.Playing
+            compare(MediaService.selectPlayer(players, mpd), browser)
+            compare(MediaService.selectPlayer([mpd], browser), mpd)
+
             const alignedTitleRow = alignedSong.children[0]
             const alignedTitle = alignedTitleRow.children[1]
             const alignedArtist = alignedSong.children[1]

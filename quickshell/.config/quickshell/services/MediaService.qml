@@ -25,10 +25,20 @@ Singleton {
             ? title
             : "Nothing Playing"
 
-    readonly property bool hasPlayer: player !== null
+    readonly property bool hasPlayer: player !== null && player.playbackState !== MprisPlaybackState.Stopped
 
-    readonly property int playbackPlaying: 1
-    readonly property int playbackPaused: 2
+    function selectPlayer(players, current) {
+        // Keep the same target after pausing, even with other paused players.
+        for (const state of [MprisPlaybackState.Playing, MprisPlaybackState.Paused]) {
+            if (current && current.playbackState === state && players.includes(current))
+                return current
+            const match = players.find(p => p.playbackState === state)
+            if (match)
+                return match
+        }
+        // A stopped daemon can still accept Play without occupying the island.
+        return players[0] ?? null
+    }
 
     function updatePosition(rawPosition) {
         position = Number.isFinite(rawPosition) ? Math.max(0, Math.floor(rawPosition)) : 0
@@ -43,9 +53,8 @@ Singleton {
 
     function updatePlayer() {
 
-        if (Mpris.players.values.length === 0) {
-
-            player = null
+        player = selectPlayer(Mpris.players.values, player)
+        if (!player) {
 
             title = ""
             artist = ""
@@ -58,16 +67,10 @@ Singleton {
             return
         }
 
-        player = Mpris.players.values[0]
-
         title = player.trackTitle
         artist = player.trackArtist
-
-        // Keep the last valid artwork.
-        if (player.trackArtUrl !== "")
-            artUrl = player.trackArtUrl
-
-        isPlaying = player.playbackState === playbackPlaying
+        artUrl = player.trackArtUrl
+        isPlaying = player.playbackState === MprisPlaybackState.Playing
 
         updatePosition(player.position)
         updateLength(player.length)
@@ -131,14 +134,11 @@ Singleton {
         }
 
         function onTrackArtUrlChanged() {
-
-            if (player.trackArtUrl !== "")
-                root.artUrl = player.trackArtUrl
+            root.artUrl = player.trackArtUrl
         }
 
         function onPlaybackStateChanged() {
-            root.isPlaying =
-                player.playbackState === root.playbackPlaying
+            root.isPlaying = player.playbackState === MprisPlaybackState.Playing
         }
 
         function onPositionChanged() {

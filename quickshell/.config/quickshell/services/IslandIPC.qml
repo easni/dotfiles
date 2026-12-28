@@ -7,6 +7,9 @@ Scope {
     property var targetSession: IslandRegistry.target
     IpcHandler {
         target: "luci"
+        function togglePlayback() { MediaService.togglePlayback() }
+        function nextTrack() { MediaService.nextTrack() }
+        function previousTrack() { MediaService.previousTrack() }
         function brightnessStep(amount: int) { root.targetSession?.displayBrightness.step(amount) }
         function brightnessSet(percent: int) { root.targetSession?.displayBrightness.setBrightness(percent) }
         function openBluetooth() { IslandRegistry.dispatch("openBluetooth", root.targetSession) }
