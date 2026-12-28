@@ -8,7 +8,6 @@ Canvas {
     required property int barCount
     property string loadedSource: ""
     property var samples: []
-    // Theme changes only need a new contrast check on the original samples.
     readonly property var barColors: AlbumGradient.tones(samples, Theme.background)
 
     // Sample only on artwork changes, independently of the audio frame rate.

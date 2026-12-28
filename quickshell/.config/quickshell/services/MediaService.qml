@@ -15,6 +15,7 @@ Singleton {
     readonly property string artUrl: hasPlayer ? player.trackArtUrl : ""
 
     property bool isPlaying: false
+    readonly property bool isPaused: player?.playbackState === MprisPlaybackState.Paused
 
     property int position: 0
     property int length: 0

@@ -4,13 +4,6 @@ import "../services"
 import "../components"
 
 Item {
-    id: root
-
-    property real mediaOpacity: MediaService.isPlaying ? 1 : 0.5
-    Behavior on mediaOpacity {
-        NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-    }
-
     readonly property real badgeExtraWidth: unreadBadge.visible
         ? unreadBadge.implicitWidth + timeGroup.spacing : 0
 
@@ -44,7 +37,6 @@ Item {
                 height: 22
                 radius: 5
                 visible: MediaService.hasPlayer
-                opacity: root.mediaOpacity
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -63,9 +55,15 @@ Item {
 
             Cava {
                 id: visualizer
+                objectName: "compactVisualizer"
+                barCount: 6
+                spacingSize: 1
+                extraHeight: 14
+                // Below 1 lifts quieter bands without clipping loud peaks.
+                responseExponent: 0.72
                 barColors: palette.barColors
                 visible: MediaService.hasPlayer
-                opacity: root.mediaOpacity
+                opacity: cover.opacity
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
