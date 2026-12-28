@@ -4,6 +4,13 @@ import "../services"
 import "../components"
 
 Item {
+    id: root
+
+    property real mediaOpacity: MediaService.isPlaying ? 1 : 0.5
+    Behavior on mediaOpacity {
+        NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+    }
+
     readonly property real badgeExtraWidth: unreadBadge.visible
         ? unreadBadge.implicitWidth + timeGroup.spacing : 0
 
@@ -29,6 +36,7 @@ Item {
                 height: 22
                 radius: 5
                 visible: MediaService.hasPlayer
+                opacity: root.mediaOpacity
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -47,6 +55,7 @@ Item {
 
             Cava {
                 visible: MediaService.hasPlayer
+                opacity: root.mediaOpacity
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
