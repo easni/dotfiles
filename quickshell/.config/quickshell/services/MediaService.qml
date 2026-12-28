@@ -11,7 +11,8 @@ Singleton {
 
     property string title: ""
     property string artist: ""
-    property string artUrl: ""
+    // MPD can publish the last queued cover even when stopped after login.
+    readonly property string artUrl: hasPlayer ? player.trackArtUrl : ""
 
     property bool isPlaying: false
 
@@ -27,6 +28,12 @@ Singleton {
 
     readonly property bool hasPlayer: player !== null && player.playbackState !== MprisPlaybackState.Stopped
 
+    // Stopping or resuming a queued track needn't change its MPRIS timestamps.
+    onHasPlayerChanged: {
+        updatePosition(player?.position)
+        updateLength(player?.length)
+    }
+
     function selectPlayer(players, current) {
         // Keep the same target after pausing, even with other paused players.
         for (const state of [MprisPlaybackState.Playing, MprisPlaybackState.Paused]) {
@@ -41,13 +48,13 @@ Singleton {
     }
 
     function updatePosition(rawPosition) {
-        position = Number.isFinite(rawPosition) ? Math.max(0, Math.floor(rawPosition)) : 0
+        position = hasPlayer && Number.isFinite(rawPosition) ? Math.max(0, Math.floor(rawPosition)) : 0
     }
 
     function updateLength(rawLength) {
 
         // Quickshell falls back to position when the player has no duration.
-        length = player && player.lengthSupported &&
+        length = hasPlayer && player.lengthSupported &&
             Number.isFinite(rawLength) && rawLength > 0 ? rawLength : 0
     }
 
@@ -58,7 +65,6 @@ Singleton {
 
             title = ""
             artist = ""
-            artUrl = ""
 
             isPlaying = false
             position = 0
@@ -69,7 +75,6 @@ Singleton {
 
         title = player.trackTitle
         artist = player.trackArtist
-        artUrl = player.trackArtUrl
         isPlaying = player.playbackState === MprisPlaybackState.Playing
 
         updatePosition(player.position)
@@ -131,10 +136,6 @@ Singleton {
         function onTrackArtistChanged() {
             root.artist = player.trackArtist
             root.updateLength(player.length)
-        }
-
-        function onTrackArtUrlChanged() {
-            root.artUrl = player.trackArtUrl
         }
 
         function onPlaybackStateChanged() {

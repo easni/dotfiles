@@ -7,6 +7,17 @@ import "../services"
 import "../lib/AlbumGradient.js" as AlbumGradient
 
 ShellRoot {
+    QtObject {
+        id: queuedPlayer
+        property int playbackState: MprisPlaybackState.Stopped
+        property string trackArtUrl: MediaService.icon.toString()
+        property string trackTitle: ""
+        property string trackArtist: ""
+        property real position: 123.8
+        property real length: 300
+        property bool lengthSupported: true
+    }
+
     FloatingWindow {
         visible: true
         implicitWidth: 400
@@ -74,6 +85,38 @@ ShellRoot {
             compare(MediaService.selectPlayer(players, mpd), browser)
             compare(MediaService.selectPlayer([mpd], browser), mpd)
 
+            // A restored queue can keep the same URL through play, pause and stop.
+            MediaService.player = queuedPlayer
+            compare(MediaService.artUrl, "")
+            compare(MediaService.position, 0)
+            compare(MediaService.length, 0)
+            queuedPlayer.playbackState = MprisPlaybackState.Playing
+            compare(MediaService.artUrl, queuedPlayer.trackArtUrl)
+            compare(MediaService.position, 123)
+            compare(MediaService.length, 300)
+            queuedPlayer.position = 480
+            compare(MediaService.position, 480)
+            queuedPlayer.position = 3
+            compare(MediaService.position, 3)
+            queuedPlayer.lengthSupported = false
+            compare(MediaService.length, 0)
+            queuedPlayer.lengthSupported = true
+            queuedPlayer.playbackState = MprisPlaybackState.Paused
+            compare(MediaService.artUrl, queuedPlayer.trackArtUrl)
+            compare(MediaService.position, 3)
+            compare(MediaService.length, 300)
+            queuedPlayer.playbackState = MprisPlaybackState.Stopped
+            compare(MediaService.artUrl, "")
+            compare(MediaService.position, 0)
+            compare(MediaService.length, 0)
+            queuedPlayer.trackArtUrl = "file:///queued-cover.jpg"
+            queuedPlayer.position = 18
+            queuedPlayer.length = 240
+            compare(MediaService.artUrl, "")
+            compare(MediaService.position, 0)
+            compare(MediaService.length, 0)
+            MediaService.player = null
+
             const alignedTitleRow = alignedSong.children[0]
             const alignedTitle = alignedTitleRow.children[1]
             const alignedArtist = alignedSong.children[1]
@@ -126,14 +169,6 @@ ShellRoot {
             compare(song.scrollDuration, 0)
             compare(song.scrollElapsed, 0)
 
-            MediaService.updatePosition(123.8)
-            compare(MediaService.position, 123)
-            MediaService.updatePosition(480)
-            compare(MediaService.position, 480)
-            MediaService.updatePosition(3)
-            compare(MediaService.position, 3)
-            MediaService.updateLength(300)
-            compare(MediaService.length, 0)
             console.log("PASS direct position, missing duration, and synchronized text cycles")
         }
     }

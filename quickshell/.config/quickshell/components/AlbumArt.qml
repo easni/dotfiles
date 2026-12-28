@@ -11,16 +11,9 @@ ClippingRectangle {
     radius: 8
     color: Theme.surface
 
-    property string currentArt: ""
-    property bool artworkReady: false
+    readonly property string currentArt: MediaService.artUrl
+    readonly property bool artworkReady: artwork.status === Image.Ready
     readonly property alias artworkSize: artwork.sourceSize
-
-    Connections {
-        target: MediaService
-        function onArtUrlChanged() {
-            root.currentArt = MediaService.artUrl
-        }
-    }
 
     Image {
         id: artwork
@@ -31,10 +24,6 @@ ClippingRectangle {
         cache: true
         smooth: true
         fillMode: Image.PreserveAspectCrop
-
-        onStatusChanged: {
-            root.artworkReady = (status === Image.Ready)
-        }
 
         opacity: root.artworkReady ? 1 : 0
 
@@ -51,10 +40,5 @@ ClippingRectangle {
         text: "♪"
         font.pixelSize: 16
         color: Theme.textPrimary
-    }
-
-    Component.onCompleted: {
-        if (MediaService.artUrl !== "")
-            root.currentArt = MediaService.artUrl
     }
 }
