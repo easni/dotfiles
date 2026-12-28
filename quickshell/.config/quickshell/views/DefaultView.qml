@@ -20,6 +20,13 @@ Item {
         + badgeExtraWidth
     implicitHeight: 33
 
+    AlbumSampler {
+        id: palette
+        source: cover.artworkReady ? cover.currentArt : ""
+        sourceSize: cover.artworkSize
+        barCount: visualizer.barCount
+    }
+
     Row {
         id: row
         objectName: "compactContent"
@@ -32,6 +39,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             AlbumArt {
+                id: cover
                 width: 22
                 height: 22
                 radius: 5
@@ -54,6 +62,8 @@ Item {
             }
 
             Cava {
+                id: visualizer
+                barColors: palette.barColors
                 visible: MediaService.hasPlayer
                 opacity: root.mediaOpacity
                 anchors.verticalCenter: parent.verticalCenter

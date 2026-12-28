@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import "../components"
 import "../services"
+import "../lib/AlbumGradient.js" as AlbumGradient
 
 ShellRoot {
     FloatingWindow {
@@ -33,6 +34,32 @@ ShellRoot {
                 if (actual !== expected)
                     throw new Error("Expected " + expected + ", got " + actual)
             }
+            const black = Qt.color("#000000")
+            const white = Qt.color("#ffffff")
+            // A tiny cover with distinct left/right and top/middle/bottom colors.
+            const samples = AlbumGradient.sample([
+                255, 0, 0, 255,       0, 255, 0, 255,
+                255, 0, 255, 255,     0, 255, 255, 255,
+                0, 0, 255, 255,       255, 255, 0, 255
+            ], 2, 3, 2)
+            compare(samples[0].join(","), "#ff0000,#ff00ff,#0000ff")
+            compare(samples[1].join(","), "#00ff00,#00ffff,#ffff00")
+            const gradient = AlbumGradient.tones(samples, black)
+            verify(gradient[0][0].r > gradient[0][0].b)
+            verify(gradient[0][2].b > gradient[0][2].r)
+            verify(gradient[1][0].g > gradient[1][0].r)
+            // Keep subtle differences and neutral pixels intact when already visible.
+            const muted = [Qt.color("#8a9099"), Qt.color("#8b919a"), Qt.color("#8c929b")]
+            compare(AlbumGradient.tones([muted], black)[0].join(","), muted.join(","))
+            compare(String(AlbumGradient.average([255, 0, 0, 255, 255, 255, 255, 255], 2, 0, 2, 0, 1)), "#ff8080")
+            for (const bg of [black, white, Qt.color("#24283b"), Qt.color("#eff1f5")]) {
+                const adjusted = AlbumGradient.tones([[bg]], bg)[0][0]
+                const ratio = AlbumGradient.contrast(AlbumGradient.luminance(adjusted), AlbumGradient.luminance(bg))
+                verify(ratio >= 3 && ratio < 3.05)
+            }
+            compare(AlbumGradient.tones([], black).length, 0)
+            compare(AlbumGradient.tones([[null, null, null]], black).length, 0)
+
             const mpd = { playbackState: MprisPlaybackState.Stopped }
             const browser = { playbackState: MprisPlaybackState.Paused }
             const players = [browser, mpd]

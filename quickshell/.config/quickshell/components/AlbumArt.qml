@@ -13,6 +13,7 @@ ClippingRectangle {
 
     property string currentArt: ""
     property bool artworkReady: false
+    readonly property alias artworkSize: artwork.sourceSize
 
     Connections {
         target: MediaService
