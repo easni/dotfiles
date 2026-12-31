@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# Shared by sketchybarrc and the event-driven workspace updater.
+BAR_WORKSPACES="1 2 3 4 5 6"
+
 workspace_icon() {
     case "$1" in
     1) echo "一" ;;
@@ -8,21 +11,6 @@ workspace_icon() {
     4) echo "四" ;;
     5) echo "五" ;;
     6) echo "六" ;;
-    # 7) echo "七" ;;
-    # 8) echo "八" ;;
-    # 9) echo "九" ;;
+    *) echo "$1" ;;
     esac
 }
-ICON=$(workspace_icon "$1")
-
-if [ "$SENDER" = "aerospace_workspace_change" ] &&
-    [ "$1" != "$FOCUSED_WORKSPACE" ] &&
-    [ "$1" != "$PREV_WORKSPACE" ]; then
-    exit 0
-fi
-
-if [ "$1" = "$FOCUSED_WORKSPACE" ]; then
-    sketchybar --set "$NAME" icon="$ICON" label.color=0xffcba6f7 icon.color=0xffcba6f7
-else
-    sketchybar --set "$NAME" icon="$ICON" label.color=0xffffffff icon.color=0xffffffff
-fi

@@ -7,6 +7,7 @@
 
 source "$CONFIG_DIR/colors.sh"
 PLUGIN_DIR="$CONFIG_DIR/plugins"
+source "$PLUGIN_DIR/aerospace.sh"
 
 ##### Bar Appearance #####
 # Configuring the general appearance of the bar.
@@ -23,6 +24,7 @@ sketchybar --bar position=top height=45 blur_radius=0 color=0x00ffffff
 # https://felixkratz.github.io/SketchyBar/config/items
 
 default=(
+    update_freq=0
     padding_left=5
     padding_right=5
     icon.font="Hack Nerd Font Mono:Bold:17.0"
@@ -153,46 +155,32 @@ sketchybar --add item apple left \
     icon.padding_right=0 \
     icon.color=0xffcba6f7
 
-# for sid in $(aerospace list-workspaces --all); do
-for sid in 1 2 3 4 5 6; do
+for sid in $BAR_WORKSPACES; do
     sketchybar --add item space.$sid left \
-        --subscribe space.$sid aerospace_workspace_change \
         --set space.$sid \
         drawing=on \
         label.drawing=on \
         label.font="sketchybar-app-font:Regular:16.0" \
         background.drawing=on \
         background.color=0x00ffffff \
-        icon="$sid" \
+        icon="$(workspace_icon "$sid")" \
         icon.padding_left=10 \
         label.padding_right=15 \
         label.padding_left=0 \
         label.y_offset=-1 \
-        click_script="aerospace workspace $sid" \
-        script="$PLUGIN_DIR/aerospace.sh $sid"
+        click_script="aerospace workspace $sid"
 done
 
-for sid in 1 2 3 4 5 6; do
-    apps=$(aerospace list-windows --workspace "$sid" | awk -F'|' '{gsub(/^ *| *$/, "", $2); print $2}')
-
-    sketchybar --set space.$sid drawing=on
-
-    icon_strip=" "
-    if [ "${apps}" != "" ]; then
-        while read -r app; do
-            icon_strip+=" $($PLUGIN_DIR/icon_map_fn.sh "$app")"
-        done <<<"${apps}"
-    else
-        icon_strip=""
-    fi
-    sketchybar --set space.$sid label="$icon_strip"
-done
-
+# Native window notifications cover closing/background apps without a focus
+# change. AeroSpace hooks cover its virtual workspaces and window moves.
 sketchybar --add item icon_refresher left \
     --set icon_refresher drawing=off \
     width=0 \
+    updates=on \
+    update_freq=0 \
     script="$PLUGIN_DIR/icon_refresh.sh" \
-    --subscribe icon_refresher aerospace_focus_change aerospace_workspace_change
+    --subscribe icon_refresher aerospace_focus_change aerospace_workspace_change \
+    space_windows_change front_app_switched space_change display_change system_woke
 
 sketchybar --add bracket left_bracket apple space.6 \
     --set left_bracket background.color=0x5e000000 \
@@ -212,7 +200,7 @@ sketchybar --add item front_app left \
     --subscribe front_app front_app_switched
 
 sketchybar --add item aerospace_mode left \
-    --subscribe aerospace_mode aerospace_mode_change \
+    --subscribe aerospace_mode aerospace_mode_change system_woke \
     --set aerospace_mode \
     script="$PLUGIN_DIR/aerospace_mode.sh" \
     background.drawing=on \
