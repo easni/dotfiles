@@ -60,7 +60,7 @@ automatically-unhide-macos-hidden-apps = true
 # even when they are invisible.
 # This config option is only available since 'config-version = 2'
 # Fallback value (if you omit the key): persistent-workspaces = []
-persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
 
 # A callback that runs every time binding mode changes
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
@@ -164,6 +164,7 @@ A = 'LG HDR 4K'
     ctrl-alt-cmd-7 = 'workspace 7'
     ctrl-alt-cmd-8 = 'workspace 8'
     ctrl-alt-cmd-9 = 'workspace 9'
+    ctrl-alt-cmd-0 = 'workspace 10'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
     ctrl-alt-cmd-shift-1 = 'move-node-to-workspace 1 --focus-follows-window'
@@ -175,6 +176,7 @@ A = 'LG HDR 4K'
     ctrl-alt-cmd-shift-7 = 'move-node-to-workspace 7 --focus-follows-window'
     ctrl-alt-cmd-shift-8 = 'move-node-to-workspace 8 --focus-follows-window'
     ctrl-alt-cmd-shift-9 = 'move-node-to-workspace 9 --focus-follows-window'
+    ctrl-alt-cmd-shift-0 = 'move-node-to-workspace 10 --focus-follows-window'
 
     # keybinds from my hyprland config
     ctrl-alt-cmd-z = ['fullscreen'] #, 'exec-and-forget sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE']

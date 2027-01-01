@@ -788,6 +788,8 @@ function icon_map() {
 }
 ### END-OF-ICON-MAP
 
-icon_map "$1"
-
-echo "$icon_result"
+# Also allow the updater to map every window in one shell process.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    icon_map "$1"
+    echo "$icon_result"
+fi
