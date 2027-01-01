@@ -19,10 +19,11 @@ FocusScope {
     property real availableWidth: 420
     property real availableHeight: 480
 
-    implicitWidth: viewLoader.item ? viewLoader.item.implicitWidth : 0
+    readonly property Item currentView: viewLoader.item ?? defaultView
+    implicitWidth: currentView.implicitWidth
     // The media view has no title row. Reserve space above its controls.
     readonly property real badgeRowHeight: topBadge.visible ? topBadge.height + 8 : 0
-    implicitHeight: viewLoader.height + badgeRowHeight
+    implicitHeight: currentView.implicitHeight + badgeRowHeight
 
     NotificationBadge {
         id: topBadge
@@ -30,6 +31,14 @@ FocusScope {
         anchors.top: parent.top
         anchors.topMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
+    }
+
+    // Keep the thumbnail and sampled gradient ready while a toast covers them.
+    DefaultView {
+        id: defaultView
+        visible: viewLoader.sourceComponent === null
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
     }
 
     Loader {
@@ -90,7 +99,7 @@ FocusScope {
                 return mediaView
 
             default:
-                return defaultView
+                return null
             }
         }
     }
@@ -137,11 +146,6 @@ FocusScope {
     Component {
         id: notificationView
         NotificationPopup { availableWidth: root.availableWidth }
-    }
-
-    Component {
-        id: defaultView
-        DefaultView { }
     }
 
     Component {

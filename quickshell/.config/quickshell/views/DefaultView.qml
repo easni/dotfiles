@@ -13,6 +13,13 @@ Item {
         + badgeExtraWidth
     implicitHeight: 33
 
+    AlbumSampler {
+        id: palette
+        source: cover.artworkReady ? cover.currentArt : ""
+        sourceSize: cover.artworkSize
+        barCount: visualizer.barCount
+    }
+
     Row {
         id: row
         objectName: "compactContent"
@@ -25,6 +32,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             AlbumArt {
+                id: cover
                 width: 22
                 height: 22
                 radius: 5
@@ -46,7 +54,16 @@ Item {
             }
 
             Cava {
+                id: visualizer
+                objectName: "compactVisualizer"
+                barCount: 6
+                spacingSize: 1
+                extraHeight: 14
+                // Below 1 lifts quieter bands without clipping loud peaks.
+                responseExponent: 0.72
+                barColors: palette.barColors
                 visible: MediaService.hasPlayer
+                opacity: cover.opacity
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

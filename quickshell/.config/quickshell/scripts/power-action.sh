@@ -99,41 +99,25 @@ hyprlock_args() {
     fi
 }
 
-lock() {
-    local background="${1:-false}"
-
-    if pidof hyprlock >/dev/null 2>&1; then
-        return 0
-    fi
-
-    if command -v hyprlock >/dev/null 2>&1; then
-        mapfile -t args < <(hyprlock_args)
-
-        if [[ "$background" == "true" ]]; then
-            hyprlock "${args[@]}" &
-        else
-            hyprlock "${args[@]}"
-        fi
-
-        return 0
-    fi
-
-    loginctl lock-session
-}
-
 case "$ACTION" in
     lock)
-        lock
+        pgrep -u "$UID" -x hyprlock >/dev/null && exit 0
+        mapfile -t args < <(hyprlock_args)
+        [[ "${2:-}" == --no-fade-in ]] && args+=(--no-fade-in)
+        exec hyprlock "${args[@]}"
         ;;
 
     suspend)
-        lock true
-        sleep 1
-        systemctl suspend
+        # Hypridle handles locking for every suspend request, including this one.
+        if ! pgrep -u "$UID" -x hypridle >/dev/null || ! command -v hyprlock >/dev/null; then
+            echo "Cannot suspend from Luci without hypridle and hyprlock" >&2
+            exit 1
+        fi
+        exec systemctl suspend
         ;;
 
     *)
-        echo "Usage: $0 {lock|suspend}" >&2
+        echo "Usage: $0 {lock [--no-fade-in]|suspend}" >&2
         exit 2
         ;;
 esac

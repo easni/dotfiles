@@ -8,95 +8,121 @@ import "../island"
 Singleton {
     id: root
 
-    property string status: "Checking status…"
+    property string status: "Not receiving"
     property string error: ""
-    readonly property bool busy: action.running
-    readonly property bool sending: sender.running
-    signal windowChanged(bool ok)
+    property bool busy: false
+    property bool sending: false
+    property string progress: ""
+    property string result: ""
+    property string link: ""
+    property var request: null
+    readonly property bool showingResult: resultTimer.running
     signal transferFinished(bool ok, string message)
-    property bool refreshPending: false
+
+    property var peers: []
+    property bool scanning: false
+    property string discoveryError: ""
     readonly property bool pickerOpen: IslandState.mode === IslandState.airDropSendMode
         || IslandRegistry.sessions.some(s => s.state.mode === s.state.airDropSendMode)
-    property bool stopAfterPicker: false
-    onPickerOpenChanged: {
-        if (pickerOpen) stopAfterPicker = true
-        else Qt.callLater(stopReceiverIfIdle)
-    }
-    // Omdrop's installer places its entry point in the user's bin directory.
-    readonly property var environment: ({ PATH: Quickshell.env("PATH") + ":" + Quickshell.env("HOME") + "/.local/bin" })
+    onPickerOpenChanged: browse(pickerOpen)
 
-    function refresh() {
-        if (action.running) return
-        if (reader.running) {
-            refreshPending = true
-            return
-        }
-        refreshPending = false
-        reader.running = true
+    function browse(active) {
+        scanning = false
+        discoveryError = ""
+        peers = []
+        command({op: "browse", active: active})
     }
 
-    function setWindow(window) {
+    function setWindow(mode) {
         if (busy) return
+        busy = true
         error = ""
-        action.command = window === "off" ? ["env", "omdrop", "off"] : ["env", "omdrop", "on", window]
-        action.running = true
+        command({op: "window", mode: mode})
     }
 
-    function stopReceiverIfIdle() {
-        if (!stopAfterPicker || pickerOpen || sending || busy) return
-        stopAfterPicker = false
-        action.automaticStop = true
-        setWindow("off")
+    function answer(accept) {
+        if (!request) return
+        command({op: "answer", id: request.id, accept: accept})
+        request = null
     }
 
     function sendFiles(peer, paths) {
         if (sending || !paths.length) return false
-        sender.recipient = peer.name || peer.mac
-        sender.command = ["env", "omdrop", "send", "--to", peer.mac, "--"].concat(paths)
-        sender.running = true
+        sending = true
+        progress = "Sending to " + (peer.name || peer.id) + "…"
+        command({op: "send", id: peer.id, address: peer.address, paths: paths})
         return true
     }
 
-    // Owned by the shell so dismissing the picker or unplugging its screen
-    // does not interrupt a transfer the user already started.
-    Process {
-        id: sender
-        property string recipient
-        environment: root.environment
-        stderr: StdioCollector { id: sendError }
-        onExited: function(code) {
-            const ok = code === 0
-            const message = ok ? "Sent to " + recipient : sendError.text.trim() || "Could not send to " + recipient
-            root.transferFinished(ok, message)
-            NotificationService.send("AirDrop", ok ? "Transfer complete" : "Transfer failed", message)
-            Qt.callLater(root.stopReceiverIfIdle)
+    function showResult(message, url) {
+        result = message
+        link = url
+        resultTimer.restart()
+    }
+
+    function handle(event) {
+        switch (event.event) {
+        case "window":
+            busy = false
+            status = event.mode === "10m" ? "Receiving for 10 minutes"
+                : event.mode === "once" ? "Receiving once" : "Not receiving"
+            error = event.error
+            if (error && !pickerOpen) showResult(error, "")
+            break
+        case "request": request = event.request; break
+        case "result": showResult(event.message, event.link); break
+        case "scanning": scanning = true; break
+        case "peers": peers = event.peers; break
+        case "discoveryError":
+            scanning = false
+            discoveryError = event.message
+            break
+        case "progress":
+            progress = event.total ? "Sending · " + Math.floor(100 * event.done / event.total) + "%"
+                                   : "Sending…"
+            break
+        case "sent":
+            sending = false
+            transferFinished(event.ok, event.message)
+            showResult(event.message, "")
+            break
         }
     }
 
-    Process {
-        id: reader
-        environment: root.environment
-        command: ["env", "omdrop", "status"]
-        stdout: StdioCollector { id: statusOutput }
-        onExited: function(code) {
-            root.status = code === 0 && statusOutput.text.trim() ? statusOutput.text.trim()
-                : code === 127 ? "Omdrop is unavailable" : "Could not read AirDrop status"
-            if (root.refreshPending) Qt.callLater(root.refresh)
+    // One helper per shell. A picker can disappear while a send or receiver lives on.
+    property string pending: ""
+    function command(data) {
+        const line = JSON.stringify(data) + "\n"
+        if (bridge.connected) bridge.write(line)
+        else {
+            pending += line
+            bridge.running = true
         }
     }
 
+    Timer { id: resultTimer; interval: 4000 }
     Process {
-        id: action
-        property bool automaticStop: false
-        environment: root.environment
-        stderr: StdioCollector { id: actionError }
-        onExited: function(code) {
-            if (code !== 0) root.error = actionError.text.trim() || "Could not change AirDrop receiving."
-            if (automaticStop && code !== 0) NotificationService.send("AirDrop", "Could not turn off receiving", root.error)
-            automaticStop = false
-            root.refresh()
-            root.windowChanged(code === 0)
-            Qt.callLater(root.stopReceiverIfIdle)
+        id: bridge
+        property bool connected: false
+        command: ["python3", Quickshell.shellPath("scripts/owly_bridge.py")]
+        stdinEnabled: true
+        onStarted: {
+            connected = true
+            write(root.pending)
+            root.pending = ""
+        }
+        stdout: SplitParser {
+            onRead: data => root.handle(JSON.parse(data))
+        }
+        onExited: {
+            connected = false
+            root.pending = ""
+            root.request = null
+            root.peers = []
+            const message = "Owly adapter stopped"
+            root.handle({event: "window", mode: "off", error: message})
+            if (root.sending) root.handle({event: "sent", ok: false, message: message})
+            if (root.pickerOpen) root.handle({event: "discoveryError", message: message})
         }
     }
 }

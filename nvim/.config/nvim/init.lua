@@ -188,7 +188,7 @@ do
   --  See `:help vim.keymap.set()`
 
   vim.keymap.set('i', '<C-c>', '<Esc>')
-  vim.keymap.set("n", "<leader>pv", vim.cmd.Ex, { desc="Netrw" })
+  vim.keymap.set("n", "<leader>pv", "<cmd>edit %:p:h<CR>", { desc = "Open parent directory" })
 
   -- Stay in same location when J-ing
   vim.keymap.set("n", "J", "mzJ`z")

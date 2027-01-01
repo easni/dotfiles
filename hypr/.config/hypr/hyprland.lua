@@ -367,6 +367,20 @@ hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down"}))
 hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up"}))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right"})) 
 
+hl.bind(mainMod .. " + grave", function()
+    local window = hl.get_active_window()
+    if not window then return end
+
+    hl.dispatch(hl.dsp.window.cycle_next({
+        floating = not window.floating,
+        tiled = window.floating,
+    }))
+end, { description = "Switch focus between tiled and floating windows" })
+
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }), {
+    description = "Switch to last active workspace"
+})
+
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
@@ -390,23 +404,23 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Screenshotting
 local screenshot_dir = os.getenv("HOME") .. "/Pictures/Screenshots"
 -- To disk
-hl.bind("ALT + SHIFT + 5", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + SUPER + 5", hl.dsp.exec_cmd(
     'mkdir -p "' .. screenshot_dir .. '" && ' ..
     'grim -g "$(slurp)" "' .. screenshot_dir .. '/$(date +%Y-%m-%d_%H-%M-%S).png"' .. ' && ' ..
     'notify-send -t 5000 "Screenshot saved"'
 ))
-hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + SUPER + 4", hl.dsp.exec_cmd(
     'mkdir -p "' .. screenshot_dir .. '" && ' ..
     'grim "' .. screenshot_dir .. '/$(date +%Y-%m-%d_%H-%M-%S).png"' .. ' && ' ..
     'notify-send -t 5000 "Screenshot saved"'
 ))
 
 -- To clipboard
-hl.bind("ALT + SUPER + SHIFT + 5", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + 5", hl.dsp.exec_cmd(
     'grim -g "$(slurp)" - | wl-copy' .. ' && ' ..
     'notify-send -t 5000 "Screenshot copied to clipboard"'
 ))
-hl.bind("ALT + SUPER + SHIFT + 4", hl.dsp.exec_cmd(
+hl.bind("ALT + SHIFT + 4", hl.dsp.exec_cmd(
     'grim - | wl-copy' .. ' && ' ..
     'notify-send -t 5000 "Screenshot copied to clipboard"'
 ))
@@ -443,11 +457,15 @@ hl.bind("XF86MonBrightnessDown",
     hl.dsp.exec_cmd("~/.config/quickshell/scripts/brightness.sh 5%-"),
     { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+-- Control the island's selected player, with playerctl available when Luci is offline.
+local function bindMediaKey(key, action, fallback)
+    local command = "qs ipc call luci " .. action .. " || playerctl " .. fallback
+    hl.bind(key, hl.dsp.exec_cmd(command), { locked = true })
+end
+bindMediaKey("XF86AudioNext",  "nextTrack",      "next")
+bindMediaKey("XF86AudioPause", "togglePlayback", "play-pause")
+bindMediaKey("XF86AudioPlay",  "togglePlayback", "play-pause")
+bindMediaKey("XF86AudioPrev",  "previousTrack",  "previous")
 
 
 --------------------------------

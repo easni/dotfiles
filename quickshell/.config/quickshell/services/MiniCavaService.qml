@@ -10,6 +10,15 @@ Singleton {
 
     property var bars: []
 
+    // Follow each band independently. At 60 Hz a peak falls by 90% in about 130 ms.
+    function smoothFrame(values, previous) {
+        return values.map((value, i) => {
+            const last = previous[i] ?? 0
+            const next = last + (value - last) * (value > last ? 0.85 : 0.25)
+            return next < 0.5 ? 0 : next
+        })
+    }
+
     property bool shouldRun: true
     property var audioSink: Pipewire.defaultAudioSink
 
@@ -51,7 +60,7 @@ Singleton {
                         parsed.push(Number(values[i]))
                 }
 
-                root.bars = parsed
+                root.bars = root.smoothFrame(parsed, root.bars)
             }
         }
 

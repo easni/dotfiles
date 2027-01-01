@@ -3,6 +3,7 @@ import QtQuick
 import "../styles"
 import "../core"
 import "../components"
+import "../services"
 
 Rectangle {
     property var islandContext: IslandRegistry.contextFor(parent)
@@ -28,8 +29,13 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
 
-    implicitWidth: showingDropZone ? Math.min(520, availableWidth) : viewHost.implicitWidth
-    readonly property real targetHeight: showingDropZone ? 102 : viewHost.implicitHeight
+    readonly property bool showingAirDrop: (IslandRegistry.target ?? IslandRegistry.defaultContext) === islandContext
+        && (!!AirDropService.request || (AirDropService.showingResult && !showingDropZone
+            && islandContext.state.mode === islandContext.state.defaultMode && !islandContext.notifications.visible))
+    implicitWidth: showingAirDrop ? Math.min(420, availableWidth)
+        : showingDropZone ? Math.min(520, availableWidth) : viewHost.implicitWidth
+    readonly property real targetHeight: showingAirDrop ? banner.implicitHeight + 28
+        : showingDropZone ? 102 : viewHost.implicitHeight
     implicitHeight: targetHeight
 
     Behavior on implicitWidth {
@@ -56,13 +62,14 @@ Rectangle {
 
     IslandInteraction {
         id: islandInteraction
+        enabled: !root.showingAirDrop
 
         anchors.fill: parent
     }
 
     ViewHost {
         id: viewHost
-        visible: root.contentVisible && !root.showingDropZone
+        visible: root.contentVisible && !root.showingDropZone && !root.showingAirDrop
         availableWidth: root.availableWidth
         availableHeight: root.availableHeight
 
@@ -72,12 +79,19 @@ Rectangle {
     FileDropZone {
         id: fileDrop
         anchors.fill: parent
-        enabled: !root.islandContext.state.modal
+        enabled: !root.islandContext.state.modal && !AirDropService.request
         showTarget: root.showingDropZone
         onFilesDropped: paths => {
             handoff.stop()
             root.islandContext.state.airDropFiles = paths
             root.islandContext.state.mode = root.islandContext.state.airDropSendMode
         }
+    }
+
+    AirDropBanner {
+        id: banner
+        visible: root.showingAirDrop
+        width: Math.max(1, root.width - 36)
+        anchors.centerIn: parent
     }
 }

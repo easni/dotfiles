@@ -11,9 +11,11 @@ Singleton {
 
     property string title: ""
     property string artist: ""
-    property string artUrl: ""
+    // MPD can publish the last queued cover even when stopped after login.
+    readonly property string artUrl: hasPlayer ? player.trackArtUrl : ""
 
     property bool isPlaying: false
+    readonly property bool isPaused: player?.playbackState === MprisPlaybackState.Paused
 
     property int position: 0
     property int length: 0
@@ -25,31 +27,45 @@ Singleton {
             ? title
             : "Nothing Playing"
 
-    readonly property bool hasPlayer: player !== null
+    readonly property bool hasPlayer: player !== null && player.playbackState !== MprisPlaybackState.Stopped
 
-    readonly property int playbackPlaying: 1
-    readonly property int playbackPaused: 2
+    // Stopping or resuming a queued track needn't change its MPRIS timestamps.
+    onHasPlayerChanged: {
+        updatePosition(player?.position)
+        updateLength(player?.length)
+    }
+
+    function selectPlayer(players, current) {
+        // Keep the same target after pausing, even with other paused players.
+        for (const state of [MprisPlaybackState.Playing, MprisPlaybackState.Paused]) {
+            if (current && current.playbackState === state && players.includes(current))
+                return current
+            const match = players.find(p => p.playbackState === state)
+            if (match)
+                return match
+        }
+        // A stopped daemon can still accept Play without occupying the island.
+        return players[0] ?? null
+    }
 
     function updatePosition(rawPosition) {
-        position = Number.isFinite(rawPosition) ? Math.max(0, Math.floor(rawPosition)) : 0
+        position = hasPlayer && Number.isFinite(rawPosition) ? Math.max(0, Math.floor(rawPosition)) : 0
     }
 
     function updateLength(rawLength) {
 
         // Quickshell falls back to position when the player has no duration.
-        length = player && player.lengthSupported &&
+        length = hasPlayer && player.lengthSupported &&
             Number.isFinite(rawLength) && rawLength > 0 ? rawLength : 0
     }
 
     function updatePlayer() {
 
-        if (Mpris.players.values.length === 0) {
-
-            player = null
+        player = selectPlayer(Mpris.players.values, player)
+        if (!player) {
 
             title = ""
             artist = ""
-            artUrl = ""
 
             isPlaying = false
             position = 0
@@ -58,16 +74,9 @@ Singleton {
             return
         }
 
-        player = Mpris.players.values[0]
-
         title = player.trackTitle
         artist = player.trackArtist
-
-        // Keep the last valid artwork.
-        if (player.trackArtUrl !== "")
-            artUrl = player.trackArtUrl
-
-        isPlaying = player.playbackState === playbackPlaying
+        isPlaying = player.playbackState === MprisPlaybackState.Playing
 
         updatePosition(player.position)
         updateLength(player.length)
@@ -130,15 +139,8 @@ Singleton {
             root.updateLength(player.length)
         }
 
-        function onTrackArtUrlChanged() {
-
-            if (player.trackArtUrl !== "")
-                root.artUrl = player.trackArtUrl
-        }
-
         function onPlaybackStateChanged() {
-            root.isPlaying =
-                player.playbackState === root.playbackPlaying
+            root.isPlaying = player.playbackState === MprisPlaybackState.Playing
         }
 
         function onPositionChanged() {

@@ -31,9 +31,12 @@ PanelWindow {
     readonly property bool fullscreen: !!visibleWorkspace?.toplevels.values.some(
         client => (client.lastIpcObject.fullscreen & 2) !== 0)
     readonly property bool compact: session.state.mode === session.state.defaultMode
+    readonly property bool fullscreenHover: fullscreen && session.state.mode === session.state.expandedMode
+        && !session.state.islandPinned
+    readonly property bool grabOpen: keyboardOpen && !fullscreenHover
     // Toasts and notification previews both use the default navigation mode.
     // Only the preview needs pointer input over a fullscreen client.
-    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible && !capsule.showingDropZone
+    readonly property bool fullscreenPassthrough: fullscreen && compact && !session.notifications.visible && !capsule.showingDropZone && !capsule.showingAirDrop
     readonly property bool hideCompactIsland: fullscreenPassthrough && !StatusManager.visible
     WlrLayershell.layer: fullscreen || !compact ? WlrLayer.Overlay : WlrLayer.Top
 
@@ -43,7 +46,7 @@ PanelWindow {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (root.keyboardOpen && (event.name === "workspacev2"
+            if (root.grabOpen && (event.name === "workspacev2"
                     || event.name === "focusedmonv2"
                     || event.name === "activespecialv2")) {
                 focusGrab.active = false
@@ -55,31 +58,32 @@ PanelWindow {
     Timer {
         id: restoreGrab
         interval: 0
-        onTriggered: focusGrab.active = root.keyboardOpen
+        onTriggered: focusGrab.active = root.grabOpen
     }
 
-    onKeyboardOpenChanged: {
+    onGrabOpenChanged: {
         restoreGrab.stop()
-        focusGrab.active = keyboardOpen
+        focusGrab.active = grabOpen
     }
 
     HyprlandFocusGrab {
         id: focusGrab
 
-        active: root.keyboardOpen
+        active: root.grabOpen
 
         windows: [ root ]
 
         onCleared: {
-            if (!root.keyboardOpen) return
+            if (!root.grabOpen) return
             if (session.state.modal) IslandRegistry.closeModal(session)
             else session.navigation.reset()
         }
     }
 
-    // Exclusive layer focus conflicts with Hyprland's outside-click grab.
-    // Keep the window focusable while the grab is being renewed, too.
-    focusable: root.keyboardOpen
+    // The hover reveal needs Escape, but must let the pointer leave for the
+    // fullscreen app. The other open panels retain their outside-click grab.
+    WlrLayershell.keyboardFocus: !keyboardOpen ? WlrKeyboardFocus.None
+        : fullscreenHover ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     anchors {
         top: true
@@ -130,7 +134,7 @@ PanelWindow {
                 duration: Theme.animationNormal
             }
         }
-        edgeHovered: revealEdge.acceptsHover && edgeHover.hovered
+        edgeHovered: revealEdge.visible && edgeHover.hovered
         edgeDrag: edgeDrop.containsDrag
         islandContext: session
         availableWidth: Math.max(1, root.width - 20)
@@ -142,46 +146,32 @@ PanelWindow {
     }
 
     mask: Region {
-        x: Math.floor(capsule.x)
-        y: Math.floor(capsule.y)
-        width: root.fullscreenPassthrough ? 0 : Math.ceil(capsule.width)
-        height: root.fullscreenPassthrough ? 0 : Math.ceil(capsule.height)
+        Region {
+            x: Math.floor(capsule.x)
+            y: Math.floor(capsule.y)
+            width: root.fullscreenPassthrough ? 0 : Math.ceil(capsule.width)
+            height: root.fullscreenPassthrough ? 0 : Math.ceil(capsule.height)
+        }
+        Region { item: revealEdge }
     }
 
-    // The compact panel sits underneath fullscreen clients. Keep a small
-    // independent pointer target on the overlay so it can still be revealed.
-    PanelWindow {
+    // The grab covers this surface. Keep the reveal strip on it too so opening
+    // the island doesn't send a pointer leave to the hovered strip.
+    Item {
         id: revealEdge
-        screen: root.screen
-        // Mapping or resizing this surface during dismissal can stall the
-        // first collapse frames. Only change its input region between modes.
-        visible: root.visible && root.fullscreen
-        readonly property bool acceptsHover: visible
+        visible: root.fullscreen
             && (root.compact || session.state.mode === session.state.expandedMode)
-        readonly property int hoverHeight: root.compact ? 2 : implicitHeight
-        mask: Region {
-            width: revealEdge.acceptsHover ? revealEdge.implicitWidth : 0
-            height: revealEdge.hoverHeight
-        }
-        anchors.top: true
-        implicitWidth: 160
-        implicitHeight: capsule.anchors.topMargin
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "luci-reveal-edge"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 160
+        height: visible ? (root.compact ? 2 : capsule.anchors.topMargin) : 0
 
-        Item {
-            width: parent.width
-            height: revealEdge.hoverHeight
-            HoverHandler { id: edgeHover; enabled: revealEdge.acceptsHover }
-            DropArea {
-                id: edgeDrop
-                anchors.fill: parent
-                keys: ["text/uri-list"]
-                onDropped: drop => { drop.accepted = false }
-            }
+        HoverHandler { id: edgeHover }
+        DropArea {
+            id: edgeDrop
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onDropped: drop => { drop.accepted = false }
         }
     }
 }
